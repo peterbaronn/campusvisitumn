@@ -1,0 +1,1437 @@
+import {
+  filterRoomsForCurrentUser,
+  syncEventGroupCompletionOnRoomArchive
+} from './attendance.js';
+import {
+  db,
+  push,
+  ref,
+  remove,
+  runTransaction,
+  update
+} from './firebase.js';
+import {
+  isMobileOrStandalone,
+  navigateTo
+} from './main.js';
+import {
+  canAccessSelfPortal,
+  getActorLabel,
+  hasPermission,
+  isBphUser,
+  isCaBphUser,
+  isMasterUser,
+  logAccountActivity
+} from './permissions.js';
+import {
+  renderRoomDetail
+} from './room-detail.js';
+import {
+  state
+} from './state.js';
+import {
+  addMinutesToHHMM,
+  calculateDelayMinutes,
+  computeRoomStats,
+  escapeHtml,
+  formatCountdown,
+  formatDateReadable,
+  formatDelayDuration,
+  formatHHMMSS,
+  getActiveRoomList,
+  getEffectiveRoomSnapshot,
+  getHistoryRoomList,
+  getLiveEffectiveDelay,
+  getSortedItems,
+  handleWriteError,
+  openConfirm,
+  parsePlannedTimestamp,
+  renderDelayBadge,
+  requirePermission,
+  serverNow,
+  showToast
+} from './utils.js';
+
+// ---------- 7.0. DESKTOP WORKSPACE VIEW (ADMIN + DESKTOP ONLY, DYNAMIC DOM) ----------
+function renderWorkspaceView(shouldRender) {
+  const wsEl = document.getElementById('view-workspace');
+  if (!wsEl) return;
+  if (!shouldRender || !state.isAdmin || isMobileOrStandalone()) {
+    wsEl.innerHTML = ''; wsEl.classList.add('d-none'); delete wsEl.dataset.mounted; return;
+  }
+  wsEl.classList.remove('d-none');
+  const role = isMasterUser() ? 'Master' : isBphUser() ? 'BPH' : isCaBphUser() ? 'Ca-BPH' : 'Admin';
+  const personal = canAccessSelfPortal();
+  const rooms = filterRoomsForCurrentUser(getActiveRoomList());
+  const live = rooms.filter(r => getEffectiveRoomSnapshot(r, serverNow()).showState === 'live').length;
+  const paths = {
+    monitor:'<rect x="3" y="4" width="18" height="14" rx="2"/><path d="M8 22h8m-4-4v4M7 11h3l2-3 2 5 2-2h2"/>',
+    calendar:'<rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4m8-4v4"/>',
+    check:'<rect x="5" y="4" width="14" height="17" rx="2"/><path d="m8 13 3 3 5-6M9 4V2h6v2"/>',
+    team:'<circle cx="9" cy="8" r="3"/><path d="M3 20v-2a6 6 0 0 1 12 0v2m2-15a3 3 0 0 1 0 6m1 3a5 5 0 0 1 3 4v2"/>',
+    user:'<circle cx="12" cy="8" r="4"/><path d="M4 21v-2a8 8 0 0 1 16 0v2"/>',
+    history:'<path d="M3 12a9 9 0 1 0 3-7m-3-2v6h6m3-3v6l4 2"/>',
+    shield:'<path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/><path d="m9 12 2 2 4-4"/>'
+  };
+  const icon = name => `<svg width="23" height="23" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${paths[name]}</svg>`;
+  const card = (action, name, description, pictogram, meta='') => `<button type="button" data-action="${action}" class="cv-module"><span class="cv-module-icon">${icon(pictogram)}</span><span class="cv-module-arrow" aria-hidden="true">↗</span><span class="cv-module-name">${name}</span><span class="cv-module-desc">${description}</span>${meta ? `<span class="cv-module-meta">${meta}</span>` : ''}</button>`;
+  const cards = [card('workspace-open-monitor','Rundown Monitor','Pantau ruangan, sesi dan jalannya kegiatan.','monitor')];
+  if(hasPermission('picSchedulesRead')) cards.push(card('workspace-open-jadwal','Jadwal PIC','Cari anggota yang tersedia sesuai waktu acara.','calendar'));
+  if(hasPermission('picAttendanceRead')) cards.push(card('workspace-open-absensi', personal ? 'Recap Absensi &amp; Budget' : 'Absensi &amp; Budget','Verifikasi kehadiran, anggaran, dan pembayaran fee.','check','Dalam pengembangan'));
+  if(hasPermission('picsRead')) cards.push(card('workspace-open-pic-data','Data PIC','Direktori anggota dan informasi yang diizinkan.','team'));
+  if(hasPermission('historyRead')) cards.push(card('workspace-open-history','Riwayat event','Buka arsip dan evaluasi rundown.','history'));
+  if(isMasterUser()) cards.push(card('workspace-open-accounts','Manajemen akun','Kelola role, izin akses, dan log aktivitas.','shield'));
+  const personalCards = personal ? `<section class="cv-module-section"><div class="cv-section-heading"><h2>Ruang pribadi</h2><span>Profil &amp; aktivitas saya</span></div><div class="cv-module-grid">${card('member-open-profile','Profil &amp; Jadwal Saya','Perbarui profil dan jadwal pribadi.','user')}${card('member-open-attendance','Absensi &amp; Fee Saya','Lihat kehadiran dan status fee pribadi.','check','Dalam pengembangan')}</div></section>` : '';
+  const sig = JSON.stringify([role, getActorLabel(), personal, cards, rooms.length, live]);
+  if(wsEl.dataset.mounted === 'true' && wsEl.dataset.permSig === sig) return;
+  wsEl.innerHTML = `<div class="cv-dashboard">
+    <div class="cv-dashboard-title"><div><div class="cv-breadcrumb">Workspace <span>/</span> Overview</div><h1>Ruang kerja</h1><p>Selamat datang, ${escapeHtml(getActorLabel())}. Kelola kegiatan Campus Visit dari satu tempat.</p></div><span class="cv-role-chip">${role}</span></div>
+    <div class="cv-dashboard-band"><div class="cv-band-copy"><span class="cv-band-kicker">CAMPUS VISIT · GEN 14</span><h2>Sail together and<br>make it memorable<span>.</span></h2><p>Setiap kunjungan dimulai dari koordinasi yang baik.</p></div><img src="./assets/campus-visit-gen14.webp" alt="Logo Campus Visit Gen 14"/></div>
+    <div class="cv-dashboard-metrics"><div><span>Ruangan terdaftar</span><strong>${rooms.length}</strong><small>Rundown aktif &amp; standby</small></div><div><span>Sedang berjalan</span><strong>${live}</strong><small><i></i> Status live rundown</small></div><div><span>Modul operasional</span><strong>${cards.length}</strong><small>Sesuai hak akses akun</small></div></div>
+    <section class="cv-module-section"><div class="cv-section-heading"><h2>Operasional</h2><span>Akses cepat ke modul yang tersedia</span></div><div class="cv-module-grid">${cards.join('')}</div></section>${personalCards}
+    </div>`;
+  wsEl.dataset.mounted='true'; wsEl.dataset.permSig=sig;
+}
+
+// ---------- 7.0B. MOBILE BOTTOM NAVIGATION BAR (ADMIN / BPH / CA-BPH + MOBILE/APK ONLY, DYNAMIC DOM) ----------
+function renderMobileBottomNav() {
+  const root = document.getElementById('mobile-bottom-nav-root');
+  const toastContainer = document.getElementById('toast-container');
+  if (!root) return;
+
+  const shouldMount = state.isAdmin && isMobileOrStandalone();
+  if (!shouldMount) {
+    root.innerHTML = '';
+    document.body.classList.remove('pb-24');
+    if (toastContainer) {
+      toastContainer.classList.remove('bottom-24');
+      toastContainer.classList.add('bottom-5');
+    }
+    return;
+  }
+
+  document.body.classList.add('pb-24');
+  if (toastContainer) {
+    toastContainer.classList.remove('bottom-5');
+    toastContainer.classList.add('bottom-24');
+  }
+
+  const isMonitorActive = state.view === 'monitor' || state.view === 'room' || state.view === 'history';
+  const isJadwalActive = state.view === 'jadwal';
+  const isAbsensiActive = state.view === 'absensi';
+  const isPicDataActive = state.view === 'pic-data' || state.view === 'pic-detail';
+  const isMyProfileActive = state.view === 'my-profile';
+  const isMyAttendanceActive = state.view === 'my-attendance';
+  const hasSelfPortal = canAccessSelfPortal();
+
+  const tabSpecs = [];
+
+  // 1. Monitor (always first)
+  tabSpecs.push({
+    action: 'bottom-nav-monitor',
+    label: 'Monitor',
+    active: isMonitorActive,
+    activeColor: 'text-brand',
+    barColor: 'bg-brand',
+    icon: `<svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+      <rect x="2" y="3" width="20" height="14" rx="2"></rect>
+      <polyline points="6 10 9.5 10 11 7 13.5 13 15 10 18 10"></polyline>
+      <line x1="8" y1="21" x2="16" y2="21"></line>
+      <line x1="12" y1="17" x2="12" y2="21"></line>
+    </svg>`
+  });
+
+  // 2. Jadwal PIC (if permitted — including Ca-BPH, BPH, Admin, Master)
+  if (hasPermission('picSchedulesRead')) {
+    tabSpecs.push({
+      action: 'bottom-nav-jadwal',
+      label: 'Jadwal',
+      active: isJadwalActive,
+      activeColor: 'text-brand',
+      barColor: 'bg-brand',
+      icon: `<svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+        <rect x="3" y="4" width="18" height="18" rx="2" ry="2"></rect>
+        <line x1="16" y1="2" x2="16" y2="6"></line>
+        <line x1="8" y1="2" x2="8" y2="6"></line>
+        <line x1="3" y1="10" x2="21" y2="10"></line>
+        <path d="M8 14h.01M12 14h.01M16 14h.01"></path>
+      </svg>`
+    });
+  }
+
+  // 3. Recap Absen / Absensi PIC Management (if picAttendanceRead)
+  if (hasPermission('picAttendanceRead')) {
+    tabSpecs.push({
+      action: 'bottom-nav-absensi',
+      label: hasSelfPortal ? 'Recap Absen' : 'Absensi',
+      active: isAbsensiActive,
+      activeColor: 'text-emerald-400',
+      barColor: 'bg-emerald-400',
+      icon: `<svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+        <path d="M9 5H7a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V7a2 2 0 0 0-2-2h-2"></path>
+        <rect x="9" y="3" width="6" height="4" rx="1"></rect>
+        <polyline points="9 14 11 16 15 12"></polyline>
+      </svg>`
+    });
+  }
+
+  // 4. Personal Self-Portal tabs (Profil Saya + Absensi Pribadi) for Ca-BPH & BPH
+  if (hasSelfPortal) {
+    tabSpecs.push({
+      action: 'member-open-attendance',
+      label: 'Absensi',
+      active: isMyAttendanceActive,
+      activeColor: 'text-white',
+      barColor: 'bg-slate-300',
+      icon: `<svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+        <path d="M9 5H7a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V7a2 2 0 0 0-2-2h-2"></path>
+        <rect x="9" y="3" width="6" height="4" rx="1"></rect>
+        <polyline points="9 14 11 16 15 12"></polyline>
+      </svg>`
+    });
+    tabSpecs.push({
+      action: 'member-open-profile',
+      label: 'Profil',
+      active: isMyProfileActive,
+      activeColor: 'text-white',
+      barColor: 'bg-slate-300',
+      icon: `<svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+        <path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"></path>
+        <circle cx="12" cy="7" r="4"></circle>
+      </svg>`
+    });
+  }
+
+  // 5. Data PIC (always last position)
+  if (hasPermission('picsRead')) {
+    tabSpecs.push({
+      action: 'bottom-nav-pic-data',
+      label: 'Data PIC',
+      active: isPicDataActive,
+      activeColor: 'text-brand',
+      barColor: 'bg-brand',
+      icon: `<svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+        <path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"></path>
+        <circle cx="9" cy="7" r="4"></circle>
+        <path d="M23 21v-2a4 4 0 0 0-3-3.87"></path>
+        <path d="M16 3.13a4 4 0 0 1 0 7.75"></path>
+      </svg>`
+    });
+  }
+
+  const dense = tabSpecs.length >= 5;
+  const labelCls = dense
+    ? 'text-[9.5px] font-bold tracking-tight leading-tight text-center truncate max-w-full px-0.5'
+    : 'text-[11px] font-bold tracking-tight';
+
+  const tabsHtml = tabSpecs.map((t) => `
+    <button type="button" data-action="${t.action}" ${t.active ? 'aria-current="page"' : ''} class="relative flex flex-col items-center justify-center gap-1 min-w-0 transition-colors ${t.active ? t.activeColor : 'text-slate-400 hover:text-slate-200'}">
+      ${t.active ? `<span class="absolute top-0 left-1/2 -translate-x-1/2 w-8 h-[2.5px] rounded-b-full ${t.barColor}"></span>` : ''}
+      ${t.icon}
+      <span class="${labelCls}">${t.label}</span>
+    </button>
+  `).join('');
+
+  root.innerHTML = `
+    <nav aria-label="Navigasi Bawah" class="fixed bottom-0 inset-x-0 z-40 bg-[#101f33]/95 backdrop-blur-lg border-t border-line shadow-[0_-8px_24px_rgba(0,0,0,0.45)]" style="padding-bottom: env(safe-area-inset-bottom, 0px);">
+      <div class="max-w-lg mx-auto h-16 px-1" style="display:grid;grid-template-columns:repeat(${tabSpecs.length},minmax(0,1fr));">
+        ${tabsHtml}
+      </div>
+    </nav>
+  `;
+}
+
+// ---------- 7A. MASTER MONITOR RENDER ----------
+function renderMasterMonitor(activeRooms, historyRooms) {
+  const nowMs = serverNow();
+  const visibleRooms = filterRoomsForCurrentUser(activeRooms);
+  const effectiveRooms = visibleRooms.map(r => getEffectiveRoomSnapshot(r, nowMs));
+  const liveRooms = effectiveRooms.filter(r => r.showState === 'live');
+  const delayedRooms = liveRooms.filter(r => {
+    const st = computeRoomStats(r);
+    if (!st.activeItem) return (r.currentDelayMinutes || 0) > 0;
+    return getLiveEffectiveDelay(st.activeItem, nowMs).isDelayed;
+  });
+
+  // Count active rooms per eventGroupId so multi-rundown Event Groups show a clear badge
+  const evgCounts = new Map();
+  effectiveRooms.forEach((r) => {
+    if (r.eventGroupId) {
+      evgCounts.set(r.eventGroupId, (evgCounts.get(r.eventGroupId) || 0) + 1);
+    }
+  });
+
+  document.getElementById('stat-total-rooms').textContent = effectiveRooms.length;
+  document.getElementById('stat-live-rooms').textContent = liveRooms.length;
+
+  const delayValEl = document.getElementById('stat-delayed-rooms');
+  const delayCardEl = document.getElementById('stat-delay-card');
+  delayValEl.textContent = delayedRooms.length;
+  if (delayedRooms.length > 0) {
+    delayValEl.className = 'font-mono text-2xl sm:text-3xl font-extrabold text-red-400 mt-1 tabular-nums';
+    delayCardEl.className = 'bg-red-950/40 border border-red-700/80 rounded-xl p-4 transition-colors';
+  } else {
+    delayValEl.className = 'font-mono text-2xl sm:text-3xl font-extrabold text-slate-300 mt-1 tabular-nums';
+    delayCardEl.className = 'bg-surface border border-line rounded-xl p-4 transition-colors';
+  }
+
+  const grid = document.getElementById('monitor-rooms-grid');
+  const emptyEl = document.getElementById('monitor-empty');
+
+  if (effectiveRooms.length === 0) {
+    grid.innerHTML = '';
+    emptyEl.classList.remove('d-none');
+    return;
+  }
+
+  emptyEl.classList.add('d-none');
+  grid.innerHTML = effectiveRooms.map(room => {
+    const stats = computeRoomStats(room);
+    const isLive = room.showState === 'live' && stats.activeItem;
+    const liveDelay = isLive ? getLiveEffectiveDelay(stats.activeItem, nowMs) : null;
+    const delayMin = isLive ? liveDelay.effectiveDelayMin : 0;
+    const isDelayed = isLive && liveDelay.isDelayed;
+    const isLastCue = isLive && stats.activeIdx === stats.totalItems - 1;
+
+    const cardBorder = isDelayed
+      ? 'border-red-600/90 shadow-lg shadow-red-950/30'
+      : isLive
+        ? 'border-emerald-600/60'
+        : 'border-line';
+
+    const topStrip = isDelayed
+      ? 'bg-red-600'
+      : isLive
+        ? 'bg-emerald-500'
+        : 'bg-slate-600';
+
+    const evgRoomCount = room.eventGroupId ? (evgCounts.get(room.eventGroupId) || 1) : 1;
+    const assignedCount = room.assignedPicIds ? Object.keys(room.assignedPicIds).length : 0;
+    const evgBadge = evgRoomCount > 1
+      ? ` <span class="inline-flex items-center px-2 py-0.5 rounded-md text-[10px] font-bold uppercase tracking-wider bg-brand/15 text-brand-soft border border-brand/40">Event Group &bull; ${evgRoomCount} Rundown</span>`
+      : '';
+
+    const statusBadge = isLive
+      ? `<span class="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-md text-[11px] font-extrabold uppercase tracking-wider ${isDelayed ? 'bg-red-600 text-white' : 'bg-emerald-500/20 text-emerald-300 border border-emerald-500/40'}">
+           <span class="w-1.5 h-1.5 rounded-full ${isDelayed ? 'bg-white' : 'bg-emerald-400'} animate-live-dot"></span>
+           LIVE
+         </span>${evgBadge}`
+      : `<span class="inline-flex items-center px-2.5 py-0.5 rounded-md text-[11px] font-bold uppercase tracking-wider bg-elevated text-slate-400 border border-line">
+           STANDBY
+         </span>${room.autoStart ? ` <span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-md text-[10px] font-bold uppercase tracking-wider bg-emerald-500/15 text-emerald-300 border border-emerald-500/40"><span class="w-1.5 h-1.5 rounded-full bg-emerald-400 animate-live-dot"></span>AUTO START</span>` : ''}${evgBadge}`;
+
+    const activeBlock = isLive
+      ? `
+        <div class="rounded-xl p-4 border ${isDelayed ? 'bg-red-950/45 border-red-700/80' : 'bg-canvas/90 border-line'} space-y-3">
+          <div class="flex items-center justify-between gap-2">
+            <span class="text-[11px] font-bold uppercase tracking-wider ${isDelayed ? 'text-red-300' : 'text-emerald-400'}">
+              CUE #${stats.activeIdx + 1} / ${stats.totalItems} &bull; SEDANG BERJALAN
+            </span>
+            ${renderDelayBadge(delayMin, 'sm')}
+          </div>
+
+          <div>
+            <div class="text-lg font-extrabold text-white leading-snug line-clamp-2">${escapeHtml(stats.activeItem.title)}</div>
+            <div class="mt-1.5 flex flex-wrap items-center gap-x-4 gap-y-1 text-xs text-slate-300">
+              <span class="flex items-center gap-1">
+                <span class="text-slate-500 font-semibold">PIC:</span>
+                <span class="font-semibold text-slate-100">${escapeHtml(stats.activeItem.pic || '-')}</span>
+              </span>
+              <span class="font-mono text-slate-400">
+                Rencana <strong class="text-slate-200">${escapeHtml(stats.activeItem.startTime)}</strong>
+                &rarr; Aktual <strong class="${isDelayed ? 'text-red-300' : 'text-emerald-300'}">${escapeHtml((stats.activeItem.actualStartTime || '').slice(0, 5) || '--:--')}</strong>
+              </span>
+            </div>
+          </div>
+
+          <!-- Live Timer & Progress -->
+          <div class="pt-1 space-y-1.5">
+            <div class="flex items-baseline justify-between font-mono text-xs">
+              <span class="text-slate-400">SISA WAKTU (${stats.activeItem.duration} mnt)</span>
+              <span class="live-remaining-timer font-extrabold text-base tabular-nums text-white"
+                    data-start-ts="${stats.activeItem.actualStartTs || ''}"
+                    data-duration-min="${stats.activeItem.duration || 0}">--:--</span>
+            </div>
+            <div class="w-full h-2 rounded-full bg-elevated overflow-hidden">
+              <div class="live-progress-bar h-full rounded-full bg-emerald-400 transition-all duration-500"
+                   data-start-ts="${stats.activeItem.actualStartTs || ''}"
+                   data-duration-min="${stats.activeItem.duration || 0}"
+                   style="width: 0%"></div>
+            </div>
+          </div>
+        </div>
+      `
+      : `
+        <div class="rounded-xl p-4 border border-line bg-canvas/60 text-center space-y-1.5">
+          <div class="text-xs font-bold uppercase tracking-wider text-slate-400">Menunggu Mulai</div>
+          <div class="text-sm font-semibold text-slate-200">
+            ${stats.totalItems > 0
+              ? `Sesi #1: ${escapeHtml(stats.items[0].title)} (${escapeHtml(stats.items[0].startTime)})`
+              : 'Belum ada item rundown'}
+          </div>
+          <div class="text-xs text-slate-500">${stats.totalItems} item terdaftar</div>
+        </div>
+      `;
+
+    const nextProjectedStart = (isLive && isDelayed && stats.nextItem)
+      ? addMinutesToHHMM(stats.nextItem.startTime, delayMin)
+      : '';
+    const nextTimeHtml = nextProjectedStart
+      ? `<span class="text-slate-500 line-through mr-1.5 text-[11px]">${escapeHtml(stats.nextItem.startTime)}</span><span class="text-red-300">Est. ${escapeHtml(nextProjectedStart)}</span>`
+      : `<span class="text-slate-200">${escapeHtml(stats.nextItem ? stats.nextItem.startTime : '')}</span>`;
+
+    const nextBlock = stats.nextItem
+      ? `
+        <div class="px-3.5 py-2.5 rounded-lg bg-elevated/60 border border-line/80 text-xs space-y-1">
+          <div class="flex items-center justify-between gap-2">
+            <span class="text-[10px] font-bold uppercase tracking-wider text-slate-400">NEXT UP</span>
+            <span class="font-mono font-bold shrink-0">${nextTimeHtml}</span>
+          </div>
+          <div class="flex items-center justify-between gap-2.5 min-w-0">
+            <span class="w-[70%] font-bold text-white truncate">${escapeHtml(stats.nextItem.title)}</span>
+            <span class="w-[30%] text-[11px] text-slate-400 text-right truncate">${escapeHtml(stats.nextItem.pic || '')}</span>
+          </div>
+        </div>
+      `
+      : isLive
+        ? `<div class="px-3.5 py-2.5 rounded-lg bg-elevated/40 border border-line/60 text-xs text-slate-400 flex items-center justify-between">
+             <span>Sesi terakhir sedang berlangsung</span>
+             <span class="font-mono text-emerald-400 font-semibold">FINAL CUE</span>
+           </div>`
+        : '';
+
+    // Quick Admin Cue Button on Master Monitor card
+    const canWriteRooms = hasPermission('roomsWrite');
+    const quickCueBtn = canWriteRooms && stats.totalItems > 0
+      ? isLastCue
+        ? `<button type="button" data-action="finish-room" data-room-id="${escapeHtml(room.id)}" class="px-3.5 py-2.5 rounded-lg bg-emerald-500 hover:bg-emerald-400 text-slate-950 text-xs font-extrabold uppercase tracking-wide transition-colors shrink-0">
+             Selesai &rarr; History
+           </button>`
+        : `<button type="button" data-action="next-cue" data-room-id="${escapeHtml(room.id)}" class="px-3.5 py-2.5 rounded-lg bg-brand hover:bg-brand-hover text-slate-950 text-xs font-extrabold uppercase tracking-wide transition-colors shrink-0">
+             ${isLive ? 'NEXT CUE &rarr;' : 'MULAI SHOW'}
+           </button>`
+      : '';
+
+    return `
+      <article class="bg-surface border ${cardBorder} rounded-2xl overflow-hidden flex flex-col transition-all">
+        <div class="h-1.5 w-full ${topStrip}"></div>
+        <div class="p-5 flex-1 flex flex-col gap-4">
+          <!-- Card Header -->
+          <div class="flex items-start justify-between gap-3">
+            <div class="min-w-0">
+              <div class="flex items-center gap-2 flex-wrap">
+                <h2 class="text-lg font-extrabold text-white tracking-tight truncate">${escapeHtml(room.eventTitle || room.name)}</h2>
+                ${statusBadge}
+              </div>
+              <p class="text-xs text-slate-400 mt-1 truncate">
+                ${escapeHtml(room.name || '')}${room.location ? ` &bull; ${escapeHtml(room.location)}` : ''}${assignedCount > 0 && state.isAdmin ? ` &bull; ${assignedCount} PIC` : ''}
+              </p>
+            </div>
+            <div class="flex items-center gap-1.5 shrink-0">
+              <span class="font-mono text-xs font-semibold text-slate-400">${stats.completedCount}/${stats.totalItems}</span>
+              ${canWriteRooms && room.eventGroupId ? `
+                <button type="button" data-action="add-room-in-group" data-evg-id="${escapeHtml(room.eventGroupId)}" class="px-2 py-1 rounded-lg bg-elevated hover:bg-brand/15 hover:border-brand/50 hover:text-brand-soft text-slate-300 border border-line text-[10px] font-bold transition-colors" title="Tambah rundown ke-2+ dalam Event Group ini (tetap 1 hitungan fee)">
+                  + Rundown
+                </button>` : ''}
+              ${canWriteRooms && room.showState !== 'live' ? `
+                <button type="button" data-action="delete-room" data-room-id="${escapeHtml(room.id)}" class="p-1.5 rounded-lg bg-elevated hover:bg-red-950 hover:border-red-700 hover:text-red-300 text-slate-400 border border-line transition-colors" title="Hapus Event / Ruangan">
+                  <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                    <polyline points="3 6 5 6 21 6"></polyline>
+                    <path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6"></path>
+                    <path d="M10 11v6M14 11v6"></path>
+                    <path d="M9 6V4a1 1 0 0 1 1-1h4a1 1 0 0 1 1 1v2"></path>
+                  </svg>
+                </button>` : ''}
+            </div>
+          </div>
+
+          <!-- Active Session Spotlight -->
+          ${activeBlock}
+
+          <!-- Next Up -->
+          ${nextBlock}
+
+          <!-- Footer Actions -->
+          <div class="mt-auto pt-2 border-t border-line/80 flex items-center justify-between gap-2">
+            <button type="button" data-action="open-room" data-room-id="${escapeHtml(room.id)}" class="flex-1 px-3.5 py-2.5 rounded-lg bg-elevated hover:bg-slate-700 border border-line-strong text-xs sm:text-sm font-semibold text-white transition-colors text-center">
+              Buka Detail Ruangan
+            </button>
+            ${quickCueBtn}
+          </div>
+        </div>
+      </article>
+    `;
+  }).join('');
+}
+
+
+// ==================== 8. LIVE 1-SECOND CLOCK & TIMER ENGINE ====================
+function tickLiveTimers() {
+  const nowMs = serverNow();
+  const now = new Date(nowMs);
+  document.getElementById('header-clock').textContent = formatHHMMSS(now);
+
+  // Update Remaining Countdown Timers
+  document.querySelectorAll('.live-remaining-timer').forEach((el) => {
+    const startTs = Number(el.dataset.startTs);
+    const durMin = Number(el.dataset.durationMin);
+    if (!startTs || !durMin) return;
+
+    const elapsedSec = Math.max(0, Math.floor((nowMs - startTs) / 1000));
+    const totalSec = durMin * 60;
+    const remainingSec = totalSec - elapsedSec;
+
+    el.textContent = formatCountdown(remainingSec);
+
+    const parent = el.parentElement;
+    const overtimeBadge = parent ? parent.querySelector('.live-overtime-label') : null;
+
+    if (remainingSec < 0) {
+      el.classList.remove('text-white', 'text-orange-300');
+      el.classList.add('text-red-400');
+      if (overtimeBadge) overtimeBadge.classList.remove('d-none');
+    } else if (remainingSec <= 120) {
+      el.classList.remove('text-white', 'text-red-400');
+      el.classList.add('text-orange-300');
+      if (overtimeBadge) overtimeBadge.classList.add('d-none');
+    } else {
+      el.classList.remove('text-red-400', 'text-orange-300');
+      el.classList.add('text-white');
+      if (overtimeBadge) overtimeBadge.classList.add('d-none');
+    }
+  });
+
+  // Update Elapsed Timers
+  document.querySelectorAll('.live-elapsed-timer').forEach((el) => {
+    const startTs = Number(el.dataset.startTs);
+    if (!startTs) return;
+    const elapsedSec = Math.max(0, Math.floor((nowMs - startTs) / 1000));
+    el.textContent = formatCountdown(elapsedSec);
+  });
+
+  // Update Progress Bars
+  document.querySelectorAll('.live-progress-bar').forEach((el) => {
+    const startTs = Number(el.dataset.startTs);
+    const durMin = Number(el.dataset.durationMin);
+    if (!startTs || !durMin) return;
+
+    const elapsedSec = Math.max(0, (nowMs - startTs) / 1000);
+    const pct = Math.min(100, (elapsedSec / (durMin * 60)) * 100);
+    el.style.width = `${pct.toFixed(1)}%`;
+
+    if (elapsedSec > durMin * 60) {
+      el.className = 'live-progress-bar h-full rounded-full bg-red-500 transition-all duration-500';
+    } else if (pct >= 85) {
+      el.className = 'live-progress-bar h-full rounded-full bg-orange-400 transition-all duration-500';
+    } else {
+      el.className = 'live-progress-bar h-full rounded-full bg-emerald-400 transition-all duration-500';
+    }
+  });
+
+  // Sync real-time live overtime badges/borders/estimates & retroactive Auto-Start transitions
+  syncLiveOvertimeAndRetroactiveUI(nowMs);
+
+  // Check Auto Start for all armed standby rooms (Admin writes retroactive start to Firebase)
+  checkAutoStartRooms(nowMs);
+}
+
+let lastLiveUiSignature = '';
+function syncLiveOvertimeAndRetroactiveUI(nowMs = serverNow()) {
+  if (!state.loaded || !state.authResolved) return;
+  if (state.view !== 'monitor' && state.view !== 'room') {
+    lastLiveUiSignature = '';
+    return;
+  }
+  const activeRooms = getActiveRoomList();
+  const sigParts = activeRooms.map((rawRoom) => {
+    const effRoom = getEffectiveRoomSnapshot(rawRoom, nowMs);
+    const st = computeRoomStats(effRoom);
+    const isLive = effRoom.showState === 'live' && st.activeItem;
+    const liveDelay = isLive ? getLiveEffectiveDelay(st.activeItem, nowMs) : null;
+    return `${effRoom.id}:${effRoom.showState}:${effRoom.activeItemId || ''}:${liveDelay ? liveDelay.effectiveDelayMin : 0}`;
+  });
+  const nextSig = `${state.view}|${state.selectedRoomId || ''}|${sigParts.join(';')}`;
+
+  if (lastLiveUiSignature && nextSig !== lastLiveUiSignature) {
+    lastLiveUiSignature = nextSig;
+    if (state.view === 'monitor') {
+      renderMasterMonitor(activeRooms, getHistoryRoomList());
+    } else if (state.view === 'room') {
+      renderRoomDetail(activeRooms);
+    }
+    // Refresh countdown text immediately after re-render so timers never flash "--:--"
+    document.querySelectorAll('.live-remaining-timer').forEach((el) => {
+      const startTs = Number(el.dataset.startTs);
+      const durMin = Number(el.dataset.durationMin);
+      if (!startTs || !durMin) return;
+      const remainingSec = durMin * 60 - Math.max(0, Math.floor((nowMs - startTs) / 1000));
+      el.textContent = formatCountdown(remainingSec);
+    });
+  } else {
+    lastLiveUiSignature = nextSig;
+  }
+}
+
+const autoStartInFlight = new Set();
+let autoStartTimeoutId = null;
+
+function scheduleAutoStartCheck() {
+  if (autoStartTimeoutId !== null) {
+    clearTimeout(autoStartTimeoutId);
+    autoStartTimeoutId = null;
+  }
+  if (!hasPermission('roomsWrite') || !state.loaded) return;
+
+  const nowMs = serverNow();
+  const activeRooms = getActiveRoomList();
+  let nearestDelayMs = null;
+
+  for (const room of activeRooms) {
+    if (!room.autoStart || room.showState === 'live') continue;
+    const items = getSortedItems(room);
+    if (items.length === 0 || !items[0].startTime) continue;
+
+    const targetTs = parsePlannedTimestamp(items[0].startTime, room.date);
+    if (targetTs === null) continue;
+
+    const remainingMs = targetTs - nowMs;
+    if (remainingMs <= 0) {
+      if (!autoStartInFlight.has(room.id)) {
+        autoStartInFlight.add(room.id);
+        triggerNextCue(room.id, { isAutoStart: true, scheduledStartTs: targetTs }).finally(() => {
+          setTimeout(() => {
+            autoStartInFlight.delete(room.id);
+            scheduleAutoStartCheck();
+          }, 3000);
+        });
+      }
+      continue;
+    }
+
+    if (nearestDelayMs === null || remainingMs < nearestDelayMs) {
+      nearestDelayMs = remainingMs;
+    }
+  }
+
+  if (nearestDelayMs !== null) {
+    // Re-check at exact scheduled start (capped at 60s to survive OS sleep/clock drift)
+    const waitMs = Math.min(Math.max(250, nearestDelayMs + 50), 60000);
+    autoStartTimeoutId = setTimeout(() => {
+      autoStartTimeoutId = null;
+      checkAutoStartRooms(serverNow());
+    }, waitMs);
+  }
+}
+
+function checkAutoStartRooms(nowMs = serverNow()) {
+  if (!hasPermission('roomsWrite') || !state.loaded) return;
+  const activeRooms = getActiveRoomList();
+  for (const room of activeRooms) {
+    if (!room.autoStart || room.showState === 'live') continue;
+    if (autoStartInFlight.has(room.id)) continue;
+    const items = getSortedItems(room);
+    if (items.length === 0 || !items[0].startTime) continue;
+
+    const targetTs = parsePlannedTimestamp(items[0].startTime, room.date);
+    if (targetTs !== null && nowMs >= targetTs) {
+      autoStartInFlight.add(room.id);
+      triggerNextCue(room.id, { isAutoStart: true, scheduledStartTs: targetTs }).finally(() => {
+        setTimeout(() => {
+          autoStartInFlight.delete(room.id);
+          scheduleAutoStartCheck();
+        }, 3000);
+      });
+    }
+  }
+  scheduleAutoStartCheck();
+}
+
+
+let liveTimerIntervalId = null;
+
+function startLiveTimerEngine() {
+  const startInterval = () => {
+    if (liveTimerIntervalId !== null) return;
+    liveTimerIntervalId = setInterval(tickLiveTimers, 1000);
+  };
+  const stopInterval = () => {
+    if (liveTimerIntervalId !== null) {
+      clearInterval(liveTimerIntervalId);
+      liveTimerIntervalId = null;
+    }
+  };
+
+  document.addEventListener('visibilitychange', () => {
+    if (document.visibilityState === 'hidden') {
+      stopInterval();
+      scheduleAutoStartCheck();
+    } else {
+      tickLiveTimers();
+      startInterval();
+    }
+  });
+
+  if (document.visibilityState !== 'hidden') {
+    startInterval();
+  } else {
+    scheduleAutoStartCheck();
+  }
+  tickLiveTimers();
+}
+
+async function toggleAutoStart(roomId) {
+  if (!requirePermission('roomsWrite', 'Akun Anda tidak memiliki izin untuk mengelola Rooms.')) return;
+  const room = state.rooms[roomId];
+  if (!room || room.showState === 'live') return;
+  const items = getSortedItems(room);
+  if (items.length === 0) {
+    showToast('Tambahkan minimal 1 sesi untuk menggunakan Auto Start.', 'warning');
+    return;
+  }
+  const nextVal = !Boolean(room.autoStart);
+  try {
+    await update(ref(db, `rooms/${roomId}`), {
+      autoStart: nextVal,
+      updatedBy: getActorLabel(),
+      updatedAt: serverNow()
+    });
+    if (nextVal) {
+      const targetTs = parsePlannedTimestamp(items[0].startTime, room.date);
+      if (targetTs !== null && serverNow() >= targetTs) {
+        // Scheduled day & time has already arrived -> trigger retroactively from planned start!
+        showToast(`Auto Start ON — jadwal mulai sudah tiba, menjalankan Cue #1 dari jam rencana...`, 'success');
+        if (!autoStartInFlight.has(roomId)) {
+          autoStartInFlight.add(roomId);
+          triggerNextCue(roomId, { isAutoStart: true, scheduledStartTs: targetTs }).finally(() => {
+            setTimeout(() => autoStartInFlight.delete(roomId), 3000);
+          });
+        }
+      } else {
+        const sched = room.date
+          ? `${formatDateReadable(room.date)} pukul ${items[0].startTime}`
+          : `pukul ${items[0].startTime}`;
+        showToast(`Auto Start diaktifkan. Show akan mulai otomatis pada ${sched}.`, 'success');
+      }
+    } else {
+      showToast('Auto Start dimatikan.', 'info');
+    }
+  } catch (err) {
+    handleWriteError(err, 'Gagal mengubah pengaturan Auto Start.');
+  }
+}
+
+// Trigger NEXT CUE (or START SHOW if standby) — transactional to prevent multi-admin / multi-device race
+async function triggerNextCue(roomId, options = {}) {
+  if (!requirePermission('roomsWrite', 'Akun Anda tidak memiliki izin untuk mengelola Rooms.')) return;
+  const room = state.rooms[roomId];
+  if (!room) return;
+
+  const items = getSortedItems(room);
+  if (items.length === 0) {
+    showToast('Belum ada sesi di ruangan ini.', 'warning');
+    return;
+  }
+
+  const currentIdx = items.findIndex(i => i.id === room.activeItemId);
+  if (!options.isAutoStart && room.showState === 'live' && currentIdx >= items.length - 1) {
+    confirmFinishRoom(roomId);
+    return;
+  }
+
+  const expectedCueSeq = Number(room.cueSeq || 0);
+  const expectedActiveId = room.activeItemId || null;
+  const expectedShowState = room.showState || 'standby';
+  const actorEmail = getActorLabel();
+  const logKey = push(ref(db, `rooms/${roomId}/delayLog`)).key;
+
+  let abortReason = null;
+  let txResultMeta = null;
+
+  try {
+    const tx = await runTransaction(ref(db, `rooms/${roomId}`), (currentRoom) => {
+      if (!currentRoom || currentRoom.status === 'history' || currentRoom.showState === 'completed') {
+        abortReason = 'stale';
+        return;
+      }
+      const txItems = getSortedItems({ ...currentRoom, id: roomId });
+      if (txItems.length === 0) {
+        abortReason = 'empty';
+        return;
+      }
+
+      const serverSeq = Number(currentRoom.cueSeq || 0);
+      const serverActiveId = currentRoom.activeItemId || null;
+      const serverShowState = currentRoom.showState || 'standby';
+      const nowTs = serverNow();
+      const nowDate = new Date(nowTs);
+      const nowStr = formatHHMMSS(nowDate);
+
+      if (!currentRoom.items) currentRoom.items = {};
+      if (!currentRoom.delayLog) currentRoom.delayLog = {};
+
+      if (options.isAutoStart) {
+        // Only the first device wins: server must still be armed & not live
+        if (serverShowState === 'live' || currentRoom.autoStart !== true) {
+          abortReason = 'autostart-claimed';
+          return;
+        }
+        const targetItem = txItems[0];
+        const useRetroactiveStart = typeof options.scheduledStartTs === 'number';
+        const effectiveStartTs = useRetroactiveStart ? options.scheduledStartTs : nowTs;
+        const effectiveStartDate = new Date(effectiveStartTs);
+        const effectiveStartStr = formatHHMMSS(effectiveStartDate);
+        const delayMin = useRetroactiveStart ? 0 : calculateDelayMinutes(targetItem.startTime, effectiveStartDate, currentRoom.date);
+
+        currentRoom.showState = 'live';
+        currentRoom.autoStart = false;
+        currentRoom.startedAt = currentRoom.startedAt || effectiveStartTs;
+        currentRoom.activeItemId = targetItem.id;
+        currentRoom.currentDelayMinutes = delayMin;
+        currentRoom.cueSeq = serverSeq + 1;
+        currentRoom.updatedBy = actorEmail;
+        currentRoom.updatedAt = nowTs;
+
+        const itemObj = currentRoom.items[targetItem.id] || {};
+        itemObj.cueState = 'active';
+        itemObj.actualStartTs = effectiveStartTs;
+        itemObj.actualStartTime = effectiveStartStr;
+        itemObj.actualEndTs = null;
+        itemObj.actualEndTime = null;
+        itemObj.delayMinutes = delayMin;
+        currentRoom.items[targetItem.id] = itemObj;
+
+        currentRoom.delayLog[logKey] = {
+          itemId: targetItem.id,
+          title: targetItem.title,
+          pic: targetItem.pic || '',
+          plannedStart: targetItem.startTime,
+          actualStart: effectiveStartStr,
+          delayMinutes: delayMin,
+          timestamp: effectiveStartTs
+        };
+
+        txResultMeta = { mode: 'autostart', title: targetItem.title, delayMin };
+        return currentRoom;
+      }
+
+      // Optimistic concurrency check: abort if another admin already mutated cue state
+      if (serverSeq !== expectedCueSeq || serverActiveId !== expectedActiveId || serverShowState !== expectedShowState) {
+        abortReason = 'stale';
+        return;
+      }
+
+      const txCurIdx = txItems.findIndex(i => i.id === serverActiveId);
+      if (serverShowState !== 'live' || txCurIdx === -1) {
+        const targetItem = txItems[0];
+        const delayMin = calculateDelayMinutes(targetItem.startTime, nowDate, currentRoom.date);
+
+        currentRoom.showState = 'live';
+        currentRoom.autoStart = false;
+        currentRoom.startedAt = currentRoom.startedAt || nowTs;
+        currentRoom.activeItemId = targetItem.id;
+        currentRoom.currentDelayMinutes = delayMin;
+        currentRoom.cueSeq = serverSeq + 1;
+        currentRoom.updatedBy = actorEmail;
+        currentRoom.updatedAt = nowTs;
+
+        const itemObj = currentRoom.items[targetItem.id] || {};
+        itemObj.cueState = 'active';
+        itemObj.actualStartTs = nowTs;
+        itemObj.actualStartTime = nowStr;
+        itemObj.actualEndTs = null;
+        itemObj.actualEndTime = null;
+        itemObj.delayMinutes = delayMin;
+        currentRoom.items[targetItem.id] = itemObj;
+
+        currentRoom.delayLog[logKey] = {
+          itemId: targetItem.id,
+          title: targetItem.title,
+          pic: targetItem.pic || '',
+          plannedStart: targetItem.startTime,
+          actualStart: nowStr,
+          delayMinutes: delayMin,
+          timestamp: nowTs
+        };
+
+        txResultMeta = { mode: 'start', title: targetItem.title, delayMin };
+        return currentRoom;
+      }
+
+      if (txCurIdx >= txItems.length - 1) {
+        abortReason = 'last-item';
+        return;
+      }
+
+      const prevItem = txItems[txCurIdx];
+      const targetItem = txItems[txCurIdx + 1];
+      const delayMin = calculateDelayMinutes(targetItem.startTime, nowDate, currentRoom.date);
+
+      const prevObj = currentRoom.items[prevItem.id] || {};
+      prevObj.cueState = 'completed';
+      prevObj.actualEndTs = nowTs;
+      prevObj.actualEndTime = nowStr;
+      currentRoom.items[prevItem.id] = prevObj;
+
+      const nextObj = currentRoom.items[targetItem.id] || {};
+      nextObj.cueState = 'active';
+      nextObj.actualStartTs = nowTs;
+      nextObj.actualStartTime = nowStr;
+      nextObj.actualEndTs = null;
+      nextObj.actualEndTime = null;
+      nextObj.delayMinutes = delayMin;
+      currentRoom.items[targetItem.id] = nextObj;
+
+      currentRoom.activeItemId = targetItem.id;
+      currentRoom.currentDelayMinutes = delayMin;
+      currentRoom.cueSeq = serverSeq + 1;
+      currentRoom.updatedBy = actorEmail;
+      currentRoom.updatedAt = nowTs;
+
+      currentRoom.delayLog[logKey] = {
+        itemId: targetItem.id,
+        title: targetItem.title,
+        pic: targetItem.pic || '',
+        plannedStart: targetItem.startTime,
+        actualStart: nowStr,
+        delayMinutes: delayMin,
+        timestamp: nowTs
+      };
+
+      txResultMeta = { mode: 'next', title: targetItem.title, delayMin };
+      return currentRoom;
+    });
+
+    if (!tx.committed) {
+      if (abortReason === 'autostart-claimed') return;
+      if (abortReason === 'last-item') {
+        confirmFinishRoom(roomId);
+        return;
+      }
+      if (abortReason === 'stale') {
+        showToast('Sudah diproses admin lain.', 'warning');
+      }
+      return;
+    }
+
+    if (txResultMeta) {
+      const { mode, title, delayMin } = txResultMeta;
+      const statusTxt = delayMin > 0
+        ? `DELAY +${formatDelayDuration(delayMin, false)}`
+        : delayMin < 0
+          ? `LEBIH CEPAT ${formatDelayDuration(delayMin, true)}`
+          : 'ON TIME';
+      if (mode === 'next') {
+        showToast(`NEXT CUE: ${title} — ${statusTxt}`, delayMin > 0 ? 'error' : 'success');
+      } else {
+        const prefix = mode === 'autostart' ? 'Auto Start' : 'Show dimulai';
+        showToast(`${prefix}: ${title} (${statusTxt})`, delayMin > 0 ? 'error' : 'success');
+      }
+      logAccountActivity({
+        action: mode === 'next' ? 'cue_next' : 'show_start',
+        category: 'rundown',
+        detail: `${mode === 'next' ? 'Next Cue' : (mode === 'autostart' ? 'Auto Start' : 'Mulai Show')} di "${room.name}" → ${title} (${statusTxt})`,
+        target: roomId
+      });
+    }
+  } catch (err) {
+    handleWriteError(err, options.isAutoStart ? 'Gagal Auto Start.' : 'Gagal memindahkan ke cue berikutnya.');
+  }
+}
+
+// Trigger PREV CUE (Undo accidental next cue) — transactional concurrency guard
+async function triggerPrevCue(roomId) {
+  if (!requirePermission('roomsWrite', 'Akun Anda tidak memiliki izin untuk mengelola Rooms.')) return;
+  const room = state.rooms[roomId];
+  if (!room) return;
+  const items = getSortedItems(room);
+  const currentIdx = items.findIndex(i => i.id === room.activeItemId);
+  if (currentIdx <= 0) return;
+
+  const expectedCueSeq = Number(room.cueSeq || 0);
+  const expectedActiveId = room.activeItemId || null;
+  const actorEmail = getActorLabel();
+  let abortReason = null;
+  let prevMeta = null;
+
+  try {
+    const tx = await runTransaction(ref(db, `rooms/${roomId}`), (currentRoom) => {
+      if (!currentRoom || currentRoom.showState !== 'live') {
+        abortReason = 'stale';
+        return;
+      }
+      const serverSeq = Number(currentRoom.cueSeq || 0);
+      if (serverSeq !== expectedCueSeq || (currentRoom.activeItemId || null) !== expectedActiveId) {
+        abortReason = 'stale';
+        return;
+      }
+      const txItems = getSortedItems({ ...currentRoom, id: roomId });
+      const txCurIdx = txItems.findIndex(i => i.id === currentRoom.activeItemId);
+      if (txCurIdx <= 0) {
+        abortReason = 'stale';
+        return;
+      }
+
+      const currentItem = txItems[txCurIdx];
+      const prevItem = txItems[txCurIdx - 1];
+      if (!currentRoom.items) currentRoom.items = {};
+
+      const curObj = currentRoom.items[currentItem.id] || {};
+      curObj.cueState = 'pending';
+      curObj.actualStartTs = null;
+      curObj.actualStartTime = null;
+      curObj.actualEndTs = null;
+      curObj.actualEndTime = null;
+      curObj.delayMinutes = null;
+      currentRoom.items[currentItem.id] = curObj;
+
+      const prevObj = currentRoom.items[prevItem.id] || {};
+      prevObj.cueState = 'active';
+      prevObj.actualEndTs = null;
+      prevObj.actualEndTime = null;
+      currentRoom.items[prevItem.id] = prevObj;
+
+      currentRoom.activeItemId = prevItem.id;
+      currentRoom.currentDelayMinutes = prevItem.delayMinutes || 0;
+      currentRoom.cueSeq = serverSeq + 1;
+      currentRoom.updatedBy = actorEmail;
+      currentRoom.updatedAt = serverNow();
+
+      prevMeta = { cueNumber: txCurIdx, title: prevItem.title };
+      return currentRoom;
+    });
+
+    if (!tx.committed) {
+      if (abortReason === 'stale') showToast('Sudah diproses admin lain.', 'warning');
+      return;
+    }
+    if (prevMeta) {
+      showToast(`Kembali ke Cue #${prevMeta.cueNumber}: ${prevMeta.title}`, 'info');
+    }
+  } catch (err) {
+    handleWriteError(err, 'Gagal kembali ke cue sebelumnya.');
+  }
+}
+
+// Jump directly to any specific Cue — transactional concurrency guard
+async function jumpToCue(roomId, itemId) {
+  if (!requirePermission('roomsWrite', 'Akun Anda tidak memiliki izin untuk mengelola Rooms.')) return;
+  const room = state.rooms[roomId];
+  if (!room) return;
+  const items = getSortedItems(room);
+  const targetIdx = items.findIndex(i => i.id === itemId);
+  if (targetIdx === -1) return;
+
+  const expectedCueSeq = Number(room.cueSeq || 0);
+  const expectedActiveId = room.activeItemId || null;
+  const expectedShowState = room.showState || 'standby';
+  const actorEmail = getActorLabel();
+  const logKey = push(ref(db, `rooms/${roomId}/delayLog`)).key;
+  let abortReason = null;
+  let jumpMeta = null;
+
+  try {
+    const tx = await runTransaction(ref(db, `rooms/${roomId}`), (currentRoom) => {
+      if (!currentRoom || currentRoom.status === 'history' || currentRoom.showState === 'completed') {
+        abortReason = 'stale';
+        return;
+      }
+      const serverSeq = Number(currentRoom.cueSeq || 0);
+      if (
+        serverSeq !== expectedCueSeq ||
+        (currentRoom.activeItemId || null) !== expectedActiveId ||
+        (currentRoom.showState || 'standby') !== expectedShowState
+      ) {
+        abortReason = 'stale';
+        return;
+      }
+      const txItems = getSortedItems({ ...currentRoom, id: roomId });
+      const txTargetIdx = txItems.findIndex(i => i.id === itemId);
+      if (txTargetIdx === -1) {
+        abortReason = 'stale';
+        return;
+      }
+
+      const nowTs = serverNow();
+      const nowDate = new Date(nowTs);
+      const nowStr = formatHHMMSS(nowDate);
+      const targetItem = txItems[txTargetIdx];
+      const delayMin = calculateDelayMinutes(targetItem.startTime, nowDate, currentRoom.date);
+
+      if (!currentRoom.items) currentRoom.items = {};
+      if (!currentRoom.delayLog) currentRoom.delayLog = {};
+
+      const prevActiveId = currentRoom.activeItemId;
+      currentRoom.showState = 'live';
+      currentRoom.autoStart = false;
+      currentRoom.startedAt = currentRoom.startedAt || nowTs;
+      currentRoom.activeItemId = targetItem.id;
+      currentRoom.currentDelayMinutes = delayMin;
+      currentRoom.cueSeq = serverSeq + 1;
+      currentRoom.updatedBy = actorEmail;
+      currentRoom.updatedAt = nowTs;
+
+      txItems.forEach((it, idx) => {
+        const obj = currentRoom.items[it.id] || {};
+        if (idx < txTargetIdx) {
+          obj.cueState = 'completed';
+          if (it.id === prevActiveId && !obj.actualEndTs) {
+            obj.actualEndTs = nowTs;
+            obj.actualEndTime = nowStr;
+          }
+        } else if (idx === txTargetIdx) {
+          obj.cueState = 'active';
+          obj.actualStartTs = nowTs;
+          obj.actualStartTime = nowStr;
+          obj.actualEndTs = null;
+          obj.actualEndTime = null;
+          obj.delayMinutes = delayMin;
+        } else {
+          obj.cueState = 'pending';
+          obj.actualStartTs = null;
+          obj.actualStartTime = null;
+          obj.actualEndTs = null;
+          obj.actualEndTime = null;
+          obj.delayMinutes = null;
+        }
+        currentRoom.items[it.id] = obj;
+      });
+
+      currentRoom.delayLog[logKey] = {
+        itemId: targetItem.id,
+        title: targetItem.title,
+        pic: targetItem.pic || '',
+        plannedStart: targetItem.startTime,
+        actualStart: nowStr,
+        delayMinutes: delayMin,
+        timestamp: nowTs
+      };
+
+      jumpMeta = { cueNumber: txTargetIdx + 1, title: targetItem.title, delayMin };
+      return currentRoom;
+    });
+
+    if (!tx.committed) {
+      if (abortReason === 'stale') showToast('Sudah diproses admin lain.', 'warning');
+      return;
+    }
+    if (jumpMeta) {
+      showToast(
+        `Aktif: Cue #${jumpMeta.cueNumber} (${jumpMeta.title})${jumpMeta.delayMin > 0 ? ` — DELAY +${jumpMeta.delayMin} mnt` : ''}`,
+        jumpMeta.delayMin > 0 ? 'error' : 'success'
+      );
+    }
+  } catch (err) {
+    handleWriteError(err, 'Gagal mengaktifkan cue.');
+  }
+}
+
+// Finish Room -> Transactional completion guard + atomic move to Protected /history
+function confirmFinishRoom(roomId) {
+  if (!requirePermission('roomsWrite', 'Akun Anda tidak memiliki izin untuk mengelola Rooms.')) return;
+  const room = state.rooms[roomId];
+  if (!room) return;
+  const stats = computeRoomStats(room);
+  const actorEmail = getActorLabel();
+
+  openConfirm({
+    title: 'Selesaikan Ruangan & Pindahkan ke History?',
+    message: `Event "${room.name}" tidak akan dihapus, melainkan dipindahkan ke tab History khusus Admin lengkap dengan catatan keterlambatan (${stats.delayedCount} sesi delay, maks +${stats.maxDelay} mnt).`,
+    okText: 'Selesaikan & Arsipkan',
+    danger: false,
+    onConfirm: async () => {
+      let abortReason = null;
+      try {
+        // Step 1: Transactionally claim completion on rooms/{roomId} so only ONE admin can finish it
+        const tx = await runTransaction(ref(db, `rooms/${roomId}`), (currentRoom) => {
+          if (!currentRoom || currentRoom.status === 'history' || currentRoom.showState === 'completed') {
+            abortReason = 'stale';
+            return;
+          }
+          const nowTs = serverNow();
+          const nowStr = formatHHMMSS(new Date(nowTs));
+          if (currentRoom.activeItemId && currentRoom.items && currentRoom.items[currentRoom.activeItemId]) {
+            currentRoom.items[currentRoom.activeItemId].cueState = 'completed';
+            currentRoom.items[currentRoom.activeItemId].actualEndTs = nowTs;
+            currentRoom.items[currentRoom.activeItemId].actualEndTime = nowStr;
+          }
+          const liveStats = computeRoomStats({ ...currentRoom, id: roomId });
+          currentRoom.status = 'history';
+          currentRoom.showState = 'completed';
+          currentRoom.activeItemId = null;
+          currentRoom.autoStart = false;
+          currentRoom.completedAt = nowTs;
+          currentRoom.cueSeq = Number(currentRoom.cueSeq || 0) + 1;
+          currentRoom.updatedBy = actorEmail;
+          currentRoom.updatedAt = nowTs;
+          currentRoom.historySummary = {
+            totalItems: liveStats.totalItems,
+            delayedCount: liveStats.delayedCount,
+            onTimeCount: liveStats.onTimeCount,
+            maxDelayMinutes: liveStats.maxDelay
+          };
+          return currentRoom;
+        });
+
+        if (!tx.committed) {
+          if (abortReason === 'stale') showToast('Sudah diproses admin lain.', 'warning');
+          return;
+        }
+
+        // Step 2: Atomic multi-path move to protected /history node (legacy /rooms record already finalized on PERMISSION_DENIED)
+        const archivedRoom = tx.snapshot.val();
+        if (archivedRoom) {
+          try {
+            await update(ref(db), {
+              [`history/${roomId}`]: archivedRoom,
+              [`rooms/${roomId}`]: null
+            });
+            state.hasSeparateHistoryAccess = true;
+          } catch (moveErr) {
+            if (!moveErr || moveErr.code !== 'PERMISSION_DENIED') {
+              throw moveErr;
+            }
+          }
+          await syncEventGroupCompletionOnRoomArchive({ ...archivedRoom, id: roomId });
+        }
+
+        logAccountActivity({
+          action: 'room_finish',
+          category: 'rundown',
+          detail: `Menyelesaikan & mengarsipkan ruangan "${room.name}" ke History`,
+          target: roomId
+        });
+        showToast(`"${room.name}" selesai & dipindahkan ke History.`, 'success');
+        if (state.view !== 'monitor') {
+          navigateTo('monitor');
+        }
+      } catch (err) {
+        handleWriteError(err, 'Gagal memindahkan ruangan ke History.');
+      }
+    }
+  });
+}
+
+// Reset Show back to Standby
+function confirmResetRoom(roomId) {
+  if (!requirePermission('roomsWrite', 'Akun Anda tidak memiliki izin untuk mengelola Rooms.')) return;
+  const room = state.rooms[roomId];
+  if (!room) return;
+  const actorEmail = getActorLabel();
+  openConfirm({
+    title: 'Reset Status Show ke Standby?',
+    message: `Semua waktu aktual dan status keterlambatan di "${room.name}" akan direset ke posisi awal (Standby). Daftar item rundown tetap tersimpan.`,
+    okText: 'Reset Show',
+    danger: true,
+    onConfirm: async () => {
+      try {
+        const tx = await runTransaction(ref(db, `rooms/${roomId}`), (currentRoom) => {
+          if (!currentRoom || currentRoom.status === 'history') return;
+          currentRoom.showState = 'standby';
+          currentRoom.autoStart = false;
+          currentRoom.activeItemId = null;
+          currentRoom.currentDelayMinutes = 0;
+          currentRoom.startedAt = null;
+          currentRoom.delayLog = null;
+          currentRoom.cueSeq = Number(currentRoom.cueSeq || 0) + 1;
+          currentRoom.updatedBy = actorEmail;
+          currentRoom.updatedAt = serverNow();
+          if (currentRoom.items) {
+            Object.keys(currentRoom.items).forEach((itemId) => {
+              const it = currentRoom.items[itemId];
+              if (!it) return;
+              it.cueState = 'pending';
+              it.actualStartTs = null;
+              it.actualStartTime = null;
+              it.actualEndTs = null;
+              it.actualEndTime = null;
+              it.delayMinutes = null;
+            });
+          }
+          return currentRoom;
+        });
+        if (tx.committed) {
+          logAccountActivity({
+            action: 'room_reset',
+            category: 'rundown',
+            detail: `Mereset status show "${room.name}" kembali ke Standby`,
+            target: roomId
+          });
+          showToast('Show berhasil direset ke Standby.', 'info');
+        }
+      } catch (err) {
+        handleWriteError(err, 'Gagal mereset show.');
+      }
+    }
+  });
+}
+
+
+// Delete active room / event with confirmation (Admin Only, blocked while LIVE/running)
+function confirmDeleteRoom(roomId) {
+  if (!requirePermission('roomsWrite', 'Akun Anda tidak memiliki izin untuk mengelola Rooms.')) return;
+  const room = state.rooms[roomId];
+  if (!room) return;
+  if (room.showState === 'live') {
+    showToast('Event sedang berjalan (LIVE) dan tidak dapat dihapus. Reset atau selesaikan show terlebih dahulu.', 'error');
+    return;
+  }
+  openConfirm({
+    title: 'Hapus Event / Ruangan?',
+    message: `Apakah kamu yakin akan menghapus event "${room.name}" ini? Seluruh daftar sesi rundown di dalam ruangan ini akan ikut terhapus permanen.`,
+    okText: 'Ya, Hapus',
+    cancelText: 'Tidak',
+    danger: true,
+    onConfirm: async () => {
+      const latestRoom = state.rooms[roomId];
+      if (latestRoom && latestRoom.showState === 'live') {
+        showToast('Event sedang berjalan (LIVE) dan tidak dapat dihapus.', 'error');
+        return;
+      }
+      try {
+        await remove(ref(db, `rooms/${roomId}`));
+        logAccountActivity({
+          action: 'room_delete',
+          category: 'rundown',
+          detail: `Menghapus ruangan "${room.name}"`,
+          target: roomId
+        });
+        if (state.selectedRoomId === roomId) {
+          navigateTo('monitor');
+        }
+        showToast(`Event "${room.name}" berhasil dihapus.`, 'info');
+      } catch (err) {
+        handleWriteError(err, 'Gagal menghapus event.');
+      }
+    }
+  });
+}
+
+
+async function executeMoveItem(roomId, items, idx, swapIdx) {
+  const room = state.rooms[roomId];
+  if (!room) return;
+
+  const originalStart0 = items[0]?.startTime || '09:00';
+  const newItems = items.map(it => ({ ...it }));
+  const temp = newItems[idx];
+  newItems[idx] = newItems[swapIdx];
+  newItems[swapIdx] = temp;
+
+  const minIdx = Math.min(idx, swapIdx);
+  const maxIdx = Math.max(idx, swapIdx);
+
+  // Anchor position 0 if involved in swap
+  if (minIdx === 0 && !newItems[0].hardTime) {
+    newItems[0].startTime = originalStart0;
+  }
+
+  // Recalculate startTime from minIdx downward; keep Fixed Time (hardTime) untouched
+  for (let i = Math.max(1, minIdx); i < newItems.length; i++) {
+    if (newItems[i].hardTime) {
+      // Fixed time keeps its own start time; if past swap region, stop cascading further
+      if (i > maxIdx) break;
+      continue;
+    }
+    const prev = newItems[i - 1];
+    const nextStart = addMinutesToHHMM(prev.startTime, prev.duration);
+    if (nextStart) {
+      newItems[i].startTime = nextStart;
+    }
+  }
+
+  const updates = {};
+  newItems.forEach((item, i) => {
+    updates[`rooms/${roomId}/items/${item.id}/order`] = i;
+    updates[`rooms/${roomId}/items/${item.id}/startTime`] = item.startTime;
+    if (item.actualStartTs) {
+      const recalcDelay = calculateDelayMinutes(item.startTime, new Date(item.actualStartTs), room.date);
+      updates[`rooms/${roomId}/items/${item.id}/delayMinutes`] = recalcDelay;
+      if (room.activeItemId === item.id) {
+        updates[`rooms/${roomId}/currentDelayMinutes`] = recalcDelay;
+      }
+    }
+  });
+
+  try {
+    await update(ref(db), updates);
+    showToast('Urutan & jam mulai rundown diperbarui.', 'success');
+  } catch (err) {
+    handleWriteError(err, 'Gagal mengubah urutan sesi.');
+  }
+}
+
+function moveItem(roomId, itemId, direction) {
+  if (!requirePermission('roomsWrite', 'Akun Anda tidak memiliki izin untuk mengelola Rooms.')) return;
+  const room = state.rooms[roomId];
+  if (!room) return;
+  const items = getSortedItems(room);
+  const idx = items.findIndex(i => i.id === itemId);
+  const swapIdx = idx + direction;
+  if (idx === -1 || swapIdx < 0 || swapIdx >= items.length) return;
+
+  const movedItem = items[idx];
+  const swappedItem = items[swapIdx];
+  const fixedInvolved = movedItem.hardTime ? movedItem : (swappedItem.hardTime ? swappedItem : null);
+  if (fixedInvolved) {
+    openConfirm({
+      title: 'Pindahkan Sesi Fixed Time?',
+      message: `Perubahan urutan ini akan memindahkan posisi sesi Fixed Time "${fixedInvolved.title}" (${fixedInvolved.startTime}). Apakah kamu yakin ingin melanjutkan? Jam mulai sesi Fixed Time akan tetap dipertahankan.`,
+      okText: 'Ya, Pindahkan',
+      cancelText: 'Batal',
+      danger: false,
+      onConfirm: () => executeMoveItem(roomId, items, idx, swapIdx)
+    });
+    return;
+  }
+
+  executeMoveItem(roomId, items, idx, swapIdx);
+}
+
+// Delete Rundown Item
+function confirmDeleteItem(roomId, itemId) {
+  if (!requirePermission('roomsWrite', 'Akun Anda tidak memiliki izin untuk mengelola Rooms.')) return;
+  const room = state.rooms[roomId];
+  const item = room?.items?.[itemId];
+  if (!item) return;
+
+  openConfirm({
+    title: 'Hapus Item Rundown?',
+    message: `Hapus sesi "${item.title}" (${item.startTime}) dari ruangan "${room.name}"?`,
+    okText: 'Hapus Sesi',
+    danger: true,
+    onConfirm: async () => {
+      const updates = {
+        [`rooms/${roomId}/items/${itemId}`]: null
+      };
+      if (room.activeItemId === itemId) {
+        updates[`rooms/${roomId}/activeItemId`] = null;
+        updates[`rooms/${roomId}/showState`] = 'standby';
+        updates[`rooms/${roomId}/currentDelayMinutes`] = 0;
+      }
+      try {
+        await update(ref(db), updates);
+        showToast('Item rundown dihapus.', 'info');
+      } catch (err) {
+        handleWriteError(err, 'Gagal menghapus item.');
+      }
+    }
+  });
+}
+
+export {
+  confirmDeleteItem,
+  confirmDeleteRoom,
+  confirmFinishRoom,
+  confirmResetRoom,
+  jumpToCue,
+  moveItem,
+  renderMasterMonitor,
+  renderMobileBottomNav,
+  renderWorkspaceView,
+  scheduleAutoStartCheck,
+  startLiveTimerEngine,
+  tickLiveTimers,
+  toggleAutoStart,
+  triggerNextCue,
+  triggerPrevCue
+};

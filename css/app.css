@@ -1,0 +1,737 @@
+:root {
+  color-scheme: dark;
+}
+
+html, body {
+  touch-action: pan-x pan-y;
+  -webkit-text-size-adjust: 100%;
+  overscroll-behavior-x: none;
+}
+
+body {
+  background-color: #0b192b;
+  color: #F8FAFC;
+  font-family: 'Inter', system-ui, sans-serif;
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+}
+
+@media (max-width: 767px) {
+  input, select, textarea {
+    font-size: 16px;
+  }
+}
+
+.tabular-nums {
+  font-variant-numeric: tabular-nums;
+}
+
+/* Subtle dark scrollbar */
+::-webkit-scrollbar {
+  width: 8px;
+  height: 8px;
+}
+::-webkit-scrollbar-track {
+  background: #0b192b;
+}
+::-webkit-scrollbar-thumb {
+  background: #2c4964;
+  border-radius: 9999px;
+}
+::-webkit-scrollbar-thumb:hover {
+  background: #3B4960;
+}
+
+/* Live indicator pulse */
+@keyframes livePulse {
+  0%, 100% { opacity: 1; transform: scale(1); }
+  50% { opacity: 0.45; transform: scale(0.88); }
+}
+.animate-live-dot {
+  animation: livePulse 1.6s cubic-bezier(0.4, 0, 0.6, 1) infinite;
+}
+
+/* Delay alert pulse (subtle border/bg attention without harsh strobe) */
+@keyframes delayPulse {
+  0%, 100% { opacity: 1; }
+  50% { opacity: 0.72; }
+}
+.animate-delay-badge {
+  animation: delayPulse 2s ease-in-out infinite;
+}
+
+/* Custom time input icon visibility in dark mode */
+input[type="time"]::-webkit-calendar-picker-indicator,
+input[type="date"]::-webkit-calendar-picker-indicator {
+  filter: invert(0.85);
+  cursor: pointer;
+}
+
+/* Modal transitions */
+.modal-backdrop {
+  background-color: rgba(4, 6, 9, 0.82);
+  backdrop-filter: blur(6px);
+}
+
+/* Row evaluation highlights (Dual Status: Start & Durasi) */
+.cue-row-eval-green {
+  background: linear-gradient(90deg, rgba(16, 185, 129, 0.14) 0%, rgba(16, 185, 129, 0.05) 75%, rgba(20,39,63, 0.2) 100%);
+}
+.cue-row-eval-red {
+  background: linear-gradient(90deg, rgba(239, 68, 68, 0.18) 0%, rgba(239, 68, 68, 0.06) 75%, rgba(20,39,63, 0.2) 100%);
+}
+.cue-row-active-ok {
+  background: linear-gradient(90deg, rgba(16, 185, 129, 0.16) 0%, rgba(16, 185, 129, 0.05) 65%, rgba(20,39,63, 0.4) 100%);
+  box-shadow: inset 4px 0 0 #10B981;
+}
+.cue-row-active-mixed {
+  background: transparent;
+  box-shadow: inset 4px 0 0 #4abde7;
+}
+.cue-row-active-delay {
+  background: linear-gradient(90deg, rgba(239, 68, 68, 0.22) 0%, rgba(239, 68, 68, 0.08) 70%, rgba(20,39,63, 0.4) 100%);
+  box-shadow: inset 4px 0 0 #EF4444;
+}
+
+/* Deterministic JS visibility toggle (never conflicts with Tailwind flex/inline-flex) */
+.d-none {
+  display: none !important;
+}
+
+/* ==================== FULL-SCREEN CAMVIS LOGIN PAGE ==================== */
+.camvis-sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  margin: -1px;
+  overflow: hidden;
+  clip: rect(0, 0, 0, 0);
+  white-space: nowrap;
+  border: 0;
+}
+
+.camvis-login-overlay {
+  background:
+    radial-gradient(ellipse 68% 58% at 28% 54%, rgba(74,189,231, 0.17) 0%, rgba(74,189,231, 0.05) 42%, rgba(3, 7, 17, 0) 74%),
+    radial-gradient(circle at 80% 18%, rgba(74,189,231, 0.10) 0%, rgba(3, 7, 17, 0) 50%),
+    linear-gradient(165deg, #040b18 0%, #020611 56%, #030a17 100%);
+}
+
+.camvis-login-back {
+  position: fixed;
+  top: 1rem;
+  left: 1rem;
+  z-index: 30;
+  background: rgba(16,36,59, 0.65);
+  backdrop-filter: blur(10px);
+  -webkit-backdrop-filter: blur(10px);
+}
+
+.camvis-login-shell {
+  min-height: 100vh;
+  min-height: 100dvh;
+  width: 100%;
+  max-width: 1260px;
+  margin: 0 auto;
+  padding: 0 1.25rem 2rem;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: flex-start;
+  position: relative;
+  overflow-x: hidden;
+}
+
+/* Mobile Full-Bleed Top Hero — seamless CSS alpha mask (ZERO black box) */
+.camvis-login-hero-mobile {
+  position: relative;
+  width: calc(100% + 2.5rem);
+  max-width: 400px;
+  margin: 0 -1.25rem -4.25rem;
+  padding-top: 2rem;
+  display: flex;
+  justify-content: center;
+  align-items: flex-start;
+  overflow: hidden;
+  user-select: none;
+  pointer-events: none;
+}
+
+.camvis-login-hero-mobile-img {
+  width: 96%;
+  max-width: none;
+  height: auto;
+  object-fit: contain;
+  opacity: 0.94;
+  filter: drop-shadow(0 0 28px rgba(74,189,231, 0.35));
+  -webkit-mask-image: linear-gradient(180deg, rgba(0, 0, 0, 1) 0%, rgba(0, 0, 0, 0.96) 52%, rgba(0, 0, 0, 0.42) 76%, rgba(0, 0, 0, 0) 96%);
+  mask-image: linear-gradient(180deg, rgba(0, 0, 0, 1) 0%, rgba(0, 0, 0, 0.96) 52%, rgba(0, 0, 0, 0.42) 76%, rgba(0, 0, 0, 0) 96%);
+}
+
+.camvis-login-hero-desktop {
+  display: none;
+  align-items: center;
+  justify-content: center;
+  position: relative;
+  user-select: none;
+  pointer-events: none;
+}
+
+.camvis-login-tower-wrap {
+  position: relative;
+  width: 100%;
+  max-width: 650px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.camvis-login-tower-wrap img {
+  max-height: 74vh;
+  width: auto;
+  max-width: 100%;
+}
+
+.camvis-login-tower-aura {
+  position: absolute;
+  inset: 0;
+  border-radius: 9999px;
+  filter: blur(56px);
+  opacity: 0.6;
+  background: radial-gradient(circle, rgba(74,189,231, 0.32) 0%, rgba(74,189,231, 0.08) 50%, rgba(74,189,231, 0) 76%);
+}
+
+.camvis-login-card-wrap {
+  position: relative;
+  z-index: 10;
+  width: 100%;
+  max-width: 410px;
+  margin: 0 auto;
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+}
+
+.camvis-login-card {
+  background: transparent;
+  border: 0;
+  border-radius: 1.25rem;
+  padding: 0.5rem 0.25rem 1.25rem;
+  box-shadow: none;
+}
+
+.camvis-login-logo {
+  width: 2.85rem;
+  height: 2.85rem;
+  object-fit: contain;
+  flex-shrink: 0;
+  filter: drop-shadow(0 0 14px rgba(74,189,231, 0.48));
+}
+
+.camvis-login-field {
+  background: rgba(6, 14, 27, 0.78);
+  border: 1px solid rgba(148, 163, 184, 0.28);
+  transition: border-color 0.18s ease, box-shadow 0.18s ease, background-color 0.18s ease;
+}
+
+.camvis-login-field:focus-within {
+  border-color: #4abde7;
+  background: rgba(7, 18, 35, 0.92);
+  box-shadow: 0 0 0 3px rgba(74,189,231, 0.16);
+}
+
+/* Force clean transparent input (kills browser dark-mode gray fill & autofill tint) */
+.camvis-login-input {
+  width: 100%;
+  background: transparent !important;
+  background-color: transparent !important;
+  border: 0 !important;
+  outline: none !important;
+  box-shadow: none !important;
+  color: #f8fafc !important;
+  -webkit-text-fill-color: #f8fafc;
+  caret-color: #4abde7;
+  appearance: none;
+  -webkit-appearance: none;
+}
+
+.camvis-login-input::placeholder {
+  color: #94a3b8;
+  -webkit-text-fill-color: #94a3b8;
+  opacity: 0.85;
+}
+
+.camvis-login-input:-webkit-autofill,
+.camvis-login-input:-webkit-autofill:hover,
+.camvis-login-input:-webkit-autofill:focus {
+  -webkit-text-fill-color: #f8fafc !important;
+  -webkit-box-shadow: 0 0 0 1000px #060e1b inset !important;
+  box-shadow: 0 0 0 1000px #060e1b inset !important;
+  transition: background-color 9999s ease-in-out 0s;
+}
+
+.camvis-login-btn {
+  background: linear-gradient(90deg, #22d3ee 0%, #4abde7 55%, #38bdf8 100%);
+  color: #041220;
+  box-shadow: 0 8px 26px rgba(74,189,231, 0.34);
+  transition: transform 0.15s ease, box-shadow 0.18s ease, filter 0.18s ease;
+}
+
+.camvis-login-btn:hover:not(:disabled) {
+  filter: brightness(1.07);
+  box-shadow: 0 10px 32px rgba(74,189,231, 0.48);
+  transform: translateY(-1px);
+}
+
+.camvis-login-btn:active:not(:disabled) {
+  transform: translateY(0);
+}
+
+.camvis-login-btn:disabled {
+  opacity: 0.65;
+  cursor: not-allowed;
+}
+
+.camvis-login-tower-glow {
+  filter: drop-shadow(0 0 32px rgba(74,189,231, 0.36)) drop-shadow(0 20px 50px rgba(74,189,231, 0.18));
+}
+
+.camvis-login-footer {
+  margin-top: 2rem;
+  text-align: center;
+  font-size: 11px;
+  font-weight: 500;
+  color: rgba(148, 163, 184, 0.72);
+  letter-spacing: 0.03em;
+}
+
+@media (min-width: 768px) {
+  .camvis-login-back {
+    top: 1.5rem;
+    left: 1.5rem;
+  }
+  .camvis-login-shell {
+    padding: 2.5rem 2.5rem;
+    display: grid;
+    grid-template-columns: minmax(0, 1.24fr) minmax(0, 0.84fr);
+    align-items: center;
+    gap: 2.25rem;
+    overflow-x: visible;
+  }
+  .camvis-login-hero-mobile {
+    display: none;
+  }
+  .camvis-login-hero-desktop {
+    display: flex;
+  }
+  .camvis-login-card-wrap {
+    max-width: 420px;
+    flex: initial;
+  }
+  .camvis-login-card {
+    background: linear-gradient(180deg, rgba(8, 34, 56, 0.72) 0%, rgba(7, 17, 32, 0.88) 46%, rgba(6, 15, 28, 0.94) 100%);
+    border: 1px solid rgba(74,189,231, 0.42);
+    padding: 2.5rem 2.25rem 2rem;
+    box-shadow:
+      0 0 48px rgba(74,189,231, 0.14),
+      0 24px 64px rgba(0, 0, 0, 0.68),
+      inset 0 1px 0 rgba(166,226,250, 0.35);
+    backdrop-filter: blur(18px);
+    -webkit-backdrop-filter: blur(18px);
+  }
+  .camvis-login-logo {
+    width: 3.15rem;
+    height: 3.15rem;
+  }
+  .camvis-login-footer {
+    margin-top: 1.75rem;
+  }
+}
+
+/* ==================== DESKTOP SLIM LEFT ICON RAIL SIDEBAR ==================== */
+.camvis-side-rail {
+  display: none;
+}
+
+@media (min-width: 768px) {
+  .camvis-side-rail {
+    display: flex;
+    flex-direction: column;
+    position: fixed;
+    top: 4rem;
+    left: 0;
+    bottom: 0;
+    width: 84px;
+    z-index: 35;
+    background: rgba(13, 17, 23, 0.96);
+    border-right: 1px solid #222A38;
+    padding: 0.9rem 0.45rem;
+    overflow-y: auto;
+    backdrop-filter: blur(12px);
+    -webkit-backdrop-filter: blur(12px);
+  }
+
+  .camvis-rail-nav {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 0.45rem;
+    width: 100%;
+  }
+
+  .camvis-rail-item {
+    position: relative;
+    width: 100%;
+    padding: 0.6rem 0.25rem;
+    border-radius: 0.75rem;
+    border: 1px solid transparent;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 0.32rem;
+    color: #94A3B8;
+    background: transparent;
+    cursor: pointer;
+    transition: color 0.16s ease, background-color 0.16s ease, border-color 0.16s ease;
+  }
+
+  .camvis-rail-item:hover {
+    color: #F8FAFC;
+    background: rgba(26, 33, 46, 0.72);
+  }
+
+  .camvis-rail-item.is-active {
+    color: #4abde7;
+    background: rgba(74,189,231, 0.10);
+    border-color: rgba(74,189,231, 0.30);
+  }
+
+  .camvis-rail-item.is-active::before {
+    content: '';
+    position: absolute;
+    left: -0.45rem;
+    top: 22%;
+    bottom: 22%;
+    width: 3px;
+    border-radius: 0 9999px 9999px 0;
+    background: #4abde7;
+  }
+
+  .camvis-rail-icon-wrap {
+    position: relative;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+  }
+
+  .camvis-rail-badge {
+    position: absolute;
+    top: -6px;
+    right: -11px;
+    min-width: 17px;
+    height: 17px;
+    padding: 0 4px;
+    border-radius: 9999px;
+    font-size: 10px;
+    font-weight: 700;
+    line-height: 17px;
+    text-align: center;
+    background: #1C2331;
+    border: 1px solid #3c5872;
+    color: #E2E8F0;
+  }
+
+  .camvis-rail-item.is-active .camvis-rail-badge {
+    background: #4abde7;
+    border-color: #4abde7;
+    color: #041220;
+  }
+
+  .camvis-rail-label {
+    font-size: 10.5px;
+    font-weight: 600;
+    line-height: 1.15;
+    text-align: center;
+    letter-spacing: -0.01em;
+    max-width: 100%;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  .camvis-rail-group {
+    display: contents;
+  }
+
+  .camvis-rail-divider,
+  .camvis-rail-spacer {
+    display: none;
+  }
+
+  /* Grouped 3-section sidebar exclusively for Ca-BPH & BPH */
+  .camvis-side-rail.is-grouped-rail {
+    padding: 0.85rem 0.36rem 0.9rem;
+  }
+
+  .camvis-side-rail.is-grouped-rail .camvis-rail-nav {
+    flex: 1 1 auto;
+    min-height: 100%;
+    gap: 0.35rem;
+  }
+
+  .camvis-side-rail.is-grouped-rail .camvis-rail-group {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 0.3rem;
+    width: 100%;
+    padding: 0.3rem 0.22rem;
+    border-radius: 0.9rem;
+    border: 1px solid rgba(60,88,114, 0.78);
+    background: rgba(16, 22, 33, 0.58);
+  }
+
+  .camvis-side-rail.is-grouped-rail .camvis-rail-group.d-none {
+    display: none;
+  }
+
+  .camvis-side-rail.is-grouped-rail #rail-group-pic-data {
+    border: none;
+    background: transparent;
+    padding: 0;
+  }
+
+  .camvis-side-rail.is-grouped-rail .camvis-rail-divider {
+    display: block;
+    width: 62%;
+    height: 1px;
+    margin: 0.3rem auto;
+    background: rgba(71, 85, 105, 0.55);
+    flex-shrink: 0;
+  }
+
+  .camvis-side-rail.is-grouped-rail .camvis-rail-spacer {
+    display: block;
+    flex: 1 1 auto;
+    min-height: 1rem;
+  }
+
+  .camvis-side-rail.is-grouped-rail .camvis-rail-item {
+    padding: 0.56rem 0.2rem;
+    border-radius: 0.68rem;
+  }
+
+  .camvis-side-rail.is-grouped-rail .camvis-rail-item.is-active::before {
+    left: 0;
+    top: 22%;
+    bottom: 22%;
+    width: 2.5px;
+  }
+
+  .camvis-side-rail.is-grouped-rail .camvis-rail-label {
+    font-size: 10px;
+    line-height: 1.15;
+    white-space: normal;
+    word-break: break-word;
+    overflow: visible;
+    text-overflow: clip;
+  }
+
+  body.has-desktop-rail main,
+  body.has-desktop-rail #app-footer,
+  body.has-desktop-rail #global-alert {
+    padding-left: calc(84px + 1.5rem);
+  }
+}
+
+/* ==================== ROLE BADGE PALETTE (Member / Ca-BPH / BPH / Admin) ==================== */
+/* Member: sky-300 (#a6e2fa) */
+.role-badge-member {
+  color: #a6e2fa;
+  background-color: rgba(166,226,250, 0.15);
+  border: 1px solid rgba(166,226,250, 0.35);
+}
+.role-dot-member { background-color: #a6e2fa; }
+.role-text-member { color: #a6e2fa; }
+
+/* Ca-BPH: blue-600 (#2563eb) */
+.role-badge-cabph {
+  color: #2563eb;
+  background-color: rgba(37, 99, 235, 0.15);
+  border: 1px solid rgba(37, 99, 235, 0.38);
+}
+.role-dot-cabph { background-color: #2563eb; }
+.role-text-cabph { color: #2563eb; }
+
+/* BPH (ex-Koor): green-400 (#4ade80) */
+.role-badge-bph {
+  color: #4ade80;
+  background-color: rgba(74, 222, 128, 0.15);
+  border: 1px solid rgba(74, 222, 128, 0.35);
+}
+.role-dot-bph { background-color: #4ade80; }
+.role-text-bph { color: #4ade80; }
+
+/* Admin: rose-400 (#fb7185) */
+.role-badge-admin {
+  color: #fb7185;
+  background-color: rgba(251, 113, 133, 0.15);
+  border: 1px solid rgba(251, 113, 133, 0.35);
+}
+.role-dot-admin { background-color: #fb7185; }
+.role-text-admin { color: #fb7185; }
+
+
+
+
+
+
+/* ==================== CAMPUS VISIT · OCEAN VOYAGE DESIGN SYSTEM ==================== */
+:root {
+  --cv-canvas: #0b192b; --cv-surface: #14273f; --cv-raised: #1c344f;
+  --cv-border: #2c4964; --cv-blue: #4abde7; --cv-gold: #ebc34f;
+  --cv-text: #f4f8fc; --cv-muted: #a6b9cb; --cv-rail: 184px;
+  --cv-gutter: clamp(14px, 2.4vw, 32px);
+}
+html, body { touch-action: auto; }
+body { background: var(--cv-canvas); color: var(--cv-text); }
+body > header { background: #14273ff5; }
+body > header > div:first-child { max-width: 1800px; }
+.cv-wordmark { display: flex; flex-direction: column; font-size: clamp(15px, 1.5vw, 20px); font-weight: 800; line-height: 1.1; color: white; white-space: nowrap; letter-spacing: -.035em; }
+.cv-wordmark small { font-size: 8px; font-weight: 600; color: var(--cv-muted); letter-spacing: .075em; margin-top: 4px; }
+body > main { max-width: 1800px; padding: clamp(18px, 2.8vw, 36px) var(--cv-gutter); min-width: 0; }
+main > section { min-width: 0; }
+main h1 { letter-spacing: -.035em; }
+.cv-eyebrow { font-size: 10px; line-height: 1.5; font-weight: 750; letter-spacing: .12em; color: var(--cv-gold); margin-bottom: 7px; }
+button, a, input, select, textarea { -webkit-tap-highlight-color: transparent; }
+button:focus-visible, a:focus-visible, input:focus-visible, select:focus-visible, textarea:focus-visible { outline: 2px solid var(--cv-gold) !important; outline-offset: 3px; }
+button:disabled { cursor: not-allowed; }
+/* Accessible contrast without changing semantic success/delay/error palettes. */
+.text-slate-400 { color: #b1c2d2; }
+.text-slate-500 { color: #91a8bf; }
+main .bg-surface.border, main .bg-elevated.border { box-shadow: 0 2px 10px #020a141a; }
+main .overflow-x-auto { max-width: 100%; overscroll-behavior-x: contain; }
+main table th { font-weight: 650; }
+main table td, main table th { vertical-align: middle; }
+main table thead { background: #10243a; }
+#monitor-stats > div { position: relative; padding: clamp(12px, 2vw, 22px); overflow: hidden; }
+#monitor-stats > div::before { content: ''; display: block; height: 3px; width: 30px; border-radius: 4px; background: var(--cv-blue); margin-bottom: 12px; }
+#monitor-stats > div:nth-child(2)::before { background: #34d399; }
+#monitor-stats > div:nth-child(3)::before { background: #f59e0b; }
+#monitor-stats > div > div:first-child { letter-spacing: .025em; text-transform: none; }
+#monitor-empty { padding: clamp(26px, 5vw, 64px); }
+.cv-footer-inner { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 10px 18px; text-align: left; max-width: 1800px; margin: auto; }
+#app-footer { padding: 17px var(--cv-gutter); background: #102239; color: var(--cv-muted); }
+.cv-footer-tagline { color: var(--cv-gold); }
+.cv-contact-links { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 8px 16px; font-size: 12px; }
+.cv-contact-links a { color: #a6e2fa; text-decoration: none; padding: 5px 0; }
+.cv-contact-links a:hover { color: white; text-decoration: underline; }
+/* Launcher: original permissions and click actions, with a responsive branded welcome panel. */
+.cv-workspace { max-width: 1360px; margin: 0 auto; }
+.cv-workspace-layout { display: grid; grid-template-columns: minmax(0,1.12fr) minmax(0,.88fr); gap: clamp(20px,3vw,42px); align-items: start; }
+.cv-workspace-tools, .cv-workspace-apps { min-width: 0; }
+.cv-workspace-heading { margin-bottom: 28px; }
+.cv-workspace-heading h1 { font-size: clamp(30px,3.6vw,52px); font-weight: 800; line-height: 1.08; margin: 8px 0 12px; }
+.cv-workspace-heading p { color: var(--cv-muted); font-size: 15px; line-height: 1.6; }
+.cv-workspace-apps { display: flex; flex-direction: column; gap: 12px; }
+.cv-workspace-apps h2 { font-size: 18px; font-weight: 700; margin-bottom: 4px; }
+.cv-workspace-apps h2 span { display: block; font-size: 13px; font-weight: 400; color: var(--cv-muted); margin-top: 5px; }
+.cv-workspace-apps > button { padding: 18px; border-radius: 15px; }
+.cv-workspace-apps > button:hover { transform: translateY(-2px); box-shadow: 0 10px 22px #020a1433; }
+.cv-workspace-apps > button > div:first-child > div:first-child { background: #20425b; border-color: #355b78; color: var(--cv-blue); }
+.cv-workspace-hero, .cv-login-hero { position: relative; isolation: isolate; overflow: hidden; border: 1px solid #385c7d; border-radius: 24px; background: radial-gradient(ellipse at 50% 20%,#265a86 0%,transparent 54%),linear-gradient(145deg,#142f50,#0c2036); text-align: center; padding: clamp(24px,4vw,54px) 24px; display: flex; flex-direction: column; align-items: center; gap: 16px; }
+.cv-workspace-hero::after, .cv-login-hero::after { content: ''; position: absolute; z-index: -1; left: -15%; bottom: -100px; width: 130%; height: 200px; border-radius: 47% 53% 0 0; transform: rotate(-9deg); background: #2065ac44; box-shadow: 0 -18px #2995d52a,0 -36px #4abde720; pointer-events: none; }
+.cv-hero-logo { width: clamp(140px,22vw,270px); max-width: 80%; height: auto; object-fit: contain; filter: drop-shadow(0 14px 24px #08182b99); }
+.cv-workspace-hero h2, .cv-login-hero h2 { font-size: clamp(26px,3.2vw,44px); font-weight: 800; letter-spacing: -.045em; line-height: 1.12; color: #fff; }
+.cv-workspace-hero em, .cv-login-hero em { color: var(--cv-gold); font-style: normal; }
+.cv-workspace-hero p, .cv-login-hero p { font-size: 14px; color: #c2d9e9; max-width: 340px; line-height: 1.65; }
+.cv-hero-rule { background: var(--cv-gold); height: 3px; width: 40px; border-radius: 3px; margin: 4px 0; }
+/* Login: preserve auth forms and IDs; clear visual hierarchy instead of glow-heavy gradients. */
+.camvis-login-overlay { background: radial-gradient(ellipse at 18% 20%,#204c76 0%,transparent 58%),#0b192b; }
+.camvis-login-shell { max-width: 1220px; gap: clamp(22px,4vw,60px); }
+.camvis-login-card-wrap { max-width: 460px; }
+.camvis-login-card { border-radius: 20px; padding: clamp(20px,3vw,32px); background: #14273f; border: 1px solid #2c4964; box-shadow: 0 16px 48px #07132166; }
+.camvis-login-logo { filter: none; }
+.camvis-login-field { background: #0b192b; border-color: #3c5872; }
+.camvis-login-field:focus-within { background: #0d2035; box-shadow: 0 0 0 3px #4abde726; }
+.camvis-login-btn { background: #4abde7; color: #0b192b; box-shadow: none; }
+.camvis-login-btn:hover:not(:disabled) { background: #79d5f6; box-shadow: 0 5px 16px #07132144; }
+.camvis-login-footer { font-size: 12px; color: var(--cv-muted); line-height: 1.6; }
+.cv-login-tagline { color: var(--cv-gold); margin-bottom: 6px; font-weight: 600; }
+.camvis-login-footer .cv-contact-links { margin-top: 10px; }
+.camvis-login-hero-mobile { margin: 28px 0 14px; padding-top: 12px; max-width: 140px; width: 100%; }
+.camvis-login-hero-mobile-img { width: 100%; mask-image: none; -webkit-mask-image: none; filter: none; opacity: 1; }
+.camvis-login-back { min-height: 40px; }
+@media (min-width: 768px) {
+  .camvis-login-shell { grid-template-columns: minmax(0,1.1fr) minmax(0,1fr); padding: 70px 36px 36px; }
+  .cv-login-hero { width: 100%; min-height: 480px; justify-content: center; }
+  .camvis-side-rail { width: var(--cv-rail); background: #102239; border-color: var(--cv-border); padding: 14px 10px; }
+  .camvis-rail-item, .camvis-side-rail.is-grouped-rail .camvis-rail-item { flex-direction: row; justify-content: flex-start; gap: 12px; padding: 12px 10px; min-height: 46px; border-radius: 10px; }
+  .camvis-rail-item.is-active { color: #a6e2fa; background: #254968; border-color: #3c6585; }
+  .camvis-rail-item.is-active::before, .camvis-side-rail.is-grouped-rail .camvis-rail-item.is-active::before { left: 0; width: 3px; background: var(--cv-gold); }
+  .camvis-rail-label, .camvis-side-rail.is-grouped-rail .camvis-rail-label { text-align: left; font-size: 12px; font-weight: 650; }
+  .camvis-rail-icon-wrap { flex: 0 0 22px; }
+  .camvis-rail-badge { top: -7px; right: -5px; }
+  .camvis-side-rail.is-grouped-rail { padding: 12px 8px; }
+  .camvis-side-rail.is-grouped-rail .camvis-rail-group { background: transparent; border-color: transparent; padding: 0; }
+  body.has-desktop-rail main, body.has-desktop-rail #app-footer, body.has-desktop-rail #global-alert { padding-left: calc(var(--cv-rail) + var(--cv-gutter)); }
+}
+@media (min-width:768px) and (max-width:1050px) {
+  :root { --cv-rail: 84px; }
+  .camvis-rail-item, .camvis-side-rail.is-grouped-rail .camvis-rail-item { flex-direction: column; justify-content: center; padding: 10px 2px; gap: 5px; }
+  .camvis-rail-label, .camvis-side-rail.is-grouped-rail .camvis-rail-label { font-size: 10.5px; text-align: center; }
+  .cv-workspace-layout { grid-template-columns: minmax(0,1fr) minmax(0,.8fr); }
+}
+@media (max-width:767px) {
+  .cv-wordmark small { display: none; }
+  .cv-workspace-layout { grid-template-columns: minmax(0,1fr); }
+  .cv-workspace-hero { grid-row: 1; }
+  #monitor-stats { gap: 7px; }
+  #monitor-stats > div { padding: 10px 8px; border-radius: 10px; }
+  #monitor-stats > div::before { height: 2px; margin-bottom: 7px; width: 22px; }
+  #monitor-stats > div > div:first-child { font-size: 11px; line-height: 1.3; min-height: 29px; }
+  #monitor-stats > div > div:nth-child(2) { font-size: 23px; }
+  .cv-footer-inner { justify-content: center; text-align: center; }
+  .cv-footer-tagline { display: block; }
+  .camvis-login-shell { padding: 48px 16px 24px; justify-content: center; }
+  .camvis-login-card { padding: 22px 17px; }
+  .camvis-login-card-wrap { flex: 0 1 auto; }
+  .camvis-login-back { top: max(10px,env(safe-area-inset-top)); left: 10px; }
+  .camvis-login-input { font-size: 16px !important; }
+  .modal-backdrop { padding: 10px; }
+  .modal-backdrop > div { max-width: 100%; max-height: 92dvh; }
+  .modal-backdrop form { padding: 16px; }
+  #mobile-bottom-nav-root nav { background: #102239fa; border-color: var(--cv-border); }
+  #mobile-bottom-nav-root nav button { min-height: 52px; padding: 4px 2px; }
+  #mobile-bottom-nav-root nav button > span:last-child { white-space: normal; overflow: visible; text-overflow: clip; font-size: 10px; line-height: 1.15; text-align: center; }
+  body.pb-24 { padding-bottom: calc(6rem + env(safe-area-inset-bottom,0px)); }
+  #btn-open-login, #btn-logout { min-height: 36px; }
+  #header-clock-box { padding-inline: 5px; }
+}
+@media (max-width: 400px) {
+  .cv-wordmark { font-size: 14px; }
+  body > header > div:first-child { padding-inline: 9px; gap: 4px; }
+  #btn-brand-home { gap: 5px; }
+  #btn-brand-home > span { width: 29px; height: 29px; }
+  #btn-brand-home img { width: 29px; height: 29px; }
+  #btn-master-accounts { font-size: 10px; padding-inline: 5px; }
+  #header-clock { font-size: 10px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { animation-duration: .01ms !important; transition-duration: .01ms !important; scroll-behavior: auto !important; }
+}
+@media (max-width: 1050px) {
+  #header-mode-pill { display: none; }
+  .cv-wordmark small { display: none; }
+}
+@media (max-width: 360px) {
+  #btn-master-accounts svg { display: none; }
+  #btn-master-accounts { padding-inline: 4px; }
+  #btn-brand-home > span { width: 24px; height: 24px; }
+  #btn-brand-home img { width: 24px; height: 24px; }
+  .cv-wordmark { font-size: 13px; }
+  #header-clock-box { padding-inline: 4px; }
+}
