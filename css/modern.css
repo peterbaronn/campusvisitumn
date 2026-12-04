@@ -415,3 +415,21 @@ html{font-size:16px}body{font-size:14px}
 .camvis-login-input:-webkit-autofill,.camvis-login-input:-webkit-autofill:hover,.camvis-login-input:-webkit-autofill:focus{-webkit-text-fill-color:var(--cv-text)!important;-webkit-box-shadow:0 0 0 1000px var(--cv-field) inset!important;box-shadow:0 0 0 1000px var(--cv-field) inset!important}
 
 .cv-public-back{display:inline-flex;align-items:center;min-height:44px;color:inherit;text-decoration:underline;text-underline-offset:4px;font-size:13px;margin-bottom:6px;}
+
+/* Share the public Campus Visit palette across the sign-in page. */
+.cv-login-hero {
+  background: radial-gradient(ellipse at 18% 8%, #235d8b, transparent 58%), #122f51;
+  isolation: isolate;
+}
+
+.cv-login-hero::after { z-index: -1; }
+.camvis-login-back:focus-visible,
+.camvis-login-card :is(a, button):focus-visible {
+  outline: 2px solid var(--cv-blue);
+  outline-offset: 3px;
+}
+
+@media (max-width: 767px) {
+  .camvis-login-card-wrap { margin-inline: auto; }
+  .camvis-login-shell { padding-inline: clamp(16px, 5vw, 28px); }
+}

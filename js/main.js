@@ -58,6 +58,9 @@ import {
   db,
   get,
   onAuthStateChanged,
+  clearWorkspaceAccess,
+  fetchWorkspaceAccess,
+  applyWorkspaceAccess,
   onValue,
   push,
   ref,
@@ -660,7 +663,19 @@ onAuthStateChanged(auth, async (user) => {
   unsubscribeMasterAccounts();
   unsubscribeMemberPicData();
 
+  clearWorkspaceAccess();
   if (user) {
+    let access;
+    try {
+      access = await fetchWorkspaceAccess(user);
+    } catch {
+      if (seq !== authEventSeq) return;
+      await signOut(auth);
+      showToast('Hak akses belum bisa diverifikasi. Silakan coba login lagi.', 'warning');
+      return;
+    }
+    if (seq !== authEventSeq) return;
+    applyWorkspaceAccess(access);
     landingLoginRequested = false;
     const storedTs = getStoredAdminActivity();
 

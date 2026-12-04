@@ -1,4 +1,4 @@
-const CACHE_NAME = 'rundown-live-shell-v59-vercel-static';
+const CACHE_NAME = 'rundown-live-shell-v60-unified-workspace';
 const APP_SHELL = [
   './',
   './index.html',
@@ -74,7 +74,7 @@ self.addEventListener('fetch', (event) => {
 
   // Never intercept external/cross-origin requests (Firebase RTDB, Auth, Gemini API, CDNs)
   // so real-time live rundown sync is 100% untouched.
-  if (url.origin !== self.location.origin) return;
+  if (url.origin !== self.location.origin || url.pathname.startsWith('/api/')) return;
 
   const isNavigate = req.mode === 'navigate' || (req.headers.get('accept') || '').includes('text/html');
 
