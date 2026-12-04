@@ -1,4 +1,4 @@
-const CACHE_NAME = 'rundown-live-shell-v61-workspace-connection';
+const CACHE_NAME = 'rundown-live-shell-v62-jadwal-mobile';
 const APP_SHELL = [
   './',
   './index.html',

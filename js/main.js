@@ -81,11 +81,13 @@ import {
   unsubscribeAdminHistory
 } from './history.js';
 import {
+  closeMobileMenuSheet,
   confirmDeleteItem,
   confirmFinishRoom,
   confirmResetRoom,
   jumpToCue,
   moveItem,
+  openMobileMenuSheet,
   renderMasterMonitor,
   renderMobileBottomNav,
   renderWorkspaceView,
@@ -350,6 +352,10 @@ function purgeProtectedDOM() {
   const bottomNavRoot = document.getElementById('mobile-bottom-nav-root');
   if (bottomNavRoot) {
     bottomNavRoot.innerHTML = '';
+  }
+  const menuSheetRoot = document.getElementById('mobile-menu-sheet-root');
+  if (menuSheetRoot) {
+    menuSheetRoot.innerHTML = '';
   }
   const addAccountRoot = document.getElementById('modal-add-account-root');
   if (addAccountRoot) addAccountRoot.innerHTML = '';
@@ -2951,6 +2957,16 @@ document.addEventListener('click', (e) => {
     case 'bottom-nav-jadwal':
       navigateTo('jadwal');
       break;
+    case 'mobile-menu-sheet-open':
+      openMobileMenuSheet();
+      break;
+    case 'mobile-menu-sheet-close':
+      closeMobileMenuSheet();
+      break;
+    case 'mobile-menu-sheet-nav':
+      closeMobileMenuSheet();
+      if (actionEl.dataset.route) navigateTo(actionEl.dataset.route);
+      break;
     case 'open-coming-soon':
       openComingSoonModal(actionEl.dataset.feature || 'absensi');
       break;
@@ -3233,6 +3249,10 @@ document.addEventListener('click', (e) => {
 // Keyboard Shortcuts: ESC closes top-most modal, Shift + ArrowRight triggers NEXT CUE for Admin in Room View
 document.addEventListener('keydown', (e) => {
   if (e.key === 'Escape') {
+    if (document.querySelector('#mobile-menu-sheet-root .is-open')) {
+      closeMobileMenuSheet();
+      return;
+    }
     if (state.jadwalCalendarOpen) {
       state.jadwalCalendarOpen = false;
       renderJadwalPicView();
