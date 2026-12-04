@@ -1,4 +1,4 @@
-const CACHE_NAME = 'rundown-live-shell-v62-jadwal-mobile';
+const CACHE_NAME = 'rundown-live-shell-v63-preview-desain';
 const APP_SHELL = [
   './',
   './index.html',
@@ -26,6 +26,7 @@ const APP_SHELL = [
   './js/main.js',
   './manifest.json',
   './assets/campus-visit-gen14.webp',
+  './assets/campus-visit-logo.webp',
   './icon-192.png',
   './icon-512.png',
   './icon-192-maskable.png',
