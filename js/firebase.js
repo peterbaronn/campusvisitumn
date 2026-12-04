@@ -27,9 +27,9 @@ import {
   limitToLast
 } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-database.js";
 
-const configResponse = await fetch('./api/workspace-config', { cache: 'no-store' });
-if (!configResponse.ok) throw new Error('Konfigurasi Camvis belum tersedia.');
-const firebaseConfig = await configResponse.json();
+import { workspaceConfig } from './workspace-config.js';
+
+const firebaseConfig = await workspaceConfig;
 
 let MASTER_UID = null;
 let PRIMARY_LEGACY_ADMIN_UID = null;
@@ -61,12 +61,6 @@ function applyWorkspaceAccess(access) {
   LEGACY_ADMIN_UIDS = access.legacyAdminUids;
   LEGACY_KNOWN_ACCOUNTS = access.legacyKnownAccounts;
 }
-
-// Clear stale RTDB WebSocket failure flag so every page load starts fast via WebSocket
-// (if a network genuinely blocks WebSockets, RTDB still falls back cleanly to Long-Polling)
-try {
-  localStorage.removeItem('firebase:previous_websocket_failure');
-} catch (_) {}
 
 const app = initializeApp(firebaseConfig);
 const auth = getAuth(app);

@@ -1,4 +1,4 @@
-const CACHE_NAME = 'rundown-live-shell-v60-unified-workspace';
+const CACHE_NAME = 'rundown-live-shell-v61-workspace-connection';
 const APP_SHELL = [
   './',
   './index.html',
@@ -10,6 +10,7 @@ const APP_SHELL = [
   './css/modern.css',
   './js/theme.js',
   './js/firebase.js',
+  './js/workspace-config.js',
   './js/state.js',
   './js/permissions.js',
   './js/utils.js',

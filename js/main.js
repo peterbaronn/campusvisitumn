@@ -191,19 +191,31 @@ import {
 } from './utils.js';
 
 // ==================== 5. FIREBASE REALTIME LISTENERS ====================
-// Connection Status
-onValue(ref(db, '.info/connected'), (snap) => {
-  state.connected = snap.val() === true;
+// Firebase initially reports false while it opens its connection.
+let hasConnected = false;
+const connectionTimeout = setTimeout(() => updateConnectionStatus('offline'), 8000);
+
+function updateConnectionStatus(status) {
   const dot = document.getElementById('sync-dot');
   const txt = document.getElementById('sync-text');
+  const connected = status === 'connected';
+  dot.className = connected
+    ? 'w-2 h-2 rounded-full bg-emerald-400 animate-live-dot'
+    : 'w-2 h-2 rounded-full bg-orange-400';
+  txt.textContent = connected ? 'LIVE SYNC' : status === 'offline' ? 'OFFLINE' : 'Menghubungkan';
+  txt.className = 'tracking-wide uppercase text-[11px] font-bold ' +
+    (connected ? 'text-emerald-300' : 'text-orange-300');
+}
+
+updateConnectionStatus('connecting');
+onValue(ref(db, '.info/connected'), (snap) => {
+  state.connected = snap.val() === true;
   if (state.connected) {
-    dot.className = 'w-2 h-2 rounded-full bg-emerald-400 animate-live-dot';
-    txt.textContent = 'LIVE SYNC';
-    txt.className = 'tracking-wide uppercase text-[11px] text-emerald-300 font-bold';
-  } else {
-    dot.className = 'w-2 h-2 rounded-full bg-orange-400';
-    txt.textContent = 'OFFLINE';
-    txt.className = 'tracking-wide uppercase text-[11px] text-orange-300 font-bold';
+    hasConnected = true;
+    clearTimeout(connectionTimeout);
+    updateConnectionStatus('connected');
+  } else if (hasConnected) {
+    updateConnectionStatus('offline');
   }
 });
 
@@ -665,6 +677,18 @@ onAuthStateChanged(auth, async (user) => {
 
   clearWorkspaceAccess();
   if (user) {
+    const withTimeout = (promise, ms) => new Promise((resolve, reject) => {
+      const timer = setTimeout(() => reject(new Error('RTDB_TIMEOUT')), ms);
+      promise.then(
+        (val) => { clearTimeout(timer); resolve(val); },
+        (err) => { clearTimeout(timer); reject(err); }
+      );
+    });
+
+    const accountReads = Promise.allSettled([
+      withTimeout(get(ref(db, `userAccounts/${user.uid}`)), 6000),
+      withTimeout(get(ref(db, `userPermissions/${user.uid}`)), 6000)
+    ]);
     let access;
     try {
       access = await fetchWorkspaceAccess(user);
@@ -721,18 +745,7 @@ onAuthStateChanged(auth, async (user) => {
     }
 
     // ---- REGULAR ADMIN / BPH / CA-BPH / MEMBER (PIC) ACCOUNT ----
-    const withTimeout = (promise, ms) => new Promise((resolve, reject) => {
-      const timer = setTimeout(() => reject(new Error('RTDB_TIMEOUT')), ms);
-      promise.then(
-        (val) => { clearTimeout(timer); resolve(val); },
-        (err) => { clearTimeout(timer); reject(err); }
-      );
-    });
-
-    const [accRes, permRes] = await Promise.allSettled([
-      withTimeout(get(ref(db, `userAccounts/${user.uid}`)), 6000),
-      withTimeout(get(ref(db, `userPermissions/${user.uid}`)), 6000)
-    ]);
+    const [accRes, permRes] = await accountReads;
     if (seq !== authEventSeq) return;
 
     const accTimedOut = accRes.status === 'rejected' && accRes.reason?.message === 'RTDB_TIMEOUT';
