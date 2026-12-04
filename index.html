@@ -1,135 +1,349 @@
-<!doctype html>
+<!DOCTYPE html>
 <html lang="id">
 <head>
-  <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta name="theme-color" content="#101e32">
-  <meta name="description" content="Kenali Campus Visit UMN, lihat cerita kunjungan sekolah, dan temukan akses ke Camvis Center.">
-  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; img-src 'self' https://www.vianney.sch.id https://www.umn.ac.id; object-src 'none'; base-uri 'self'">
-  <link rel="icon" href="./assets/campus-visit-logo.webp">
-  <link rel="stylesheet" href="./css/landing.css">
-  <link rel="manifest" href="./manifest.json">
-  <script src="./js/landing.js" defer></script>
-  <title>Campus Visit UMN</title>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <meta name="referrer" content="strict-origin-when-cross-origin" />
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' https://www.gstatic.com https://*.firebasedatabase.app https://*.firebaseio.com; style-src 'self' 'unsafe-inline'; font-src 'self' data:; img-src 'self' data: blob:; connect-src 'self' https://*.firebasedatabase.app wss://*.firebasedatabase.app https://*.firebaseio.com wss://*.firebaseio.com; frame-src https://*.firebaseio.com https://*.firebasedatabase.app; object-src 'none'; base-uri 'self'; form-action 'self'" />
+  <!-- Tautan lama (#room/..., #monitor, ?page=...) & aplikasi terpasang diarahkan ke Camvis Center -->
+  <script src="./js/landing/legacy-redirect.js"></script>
+  <title>Campus Visit UMN — Kunjungan Sekolah ke Universitas Multimedia Nusantara</title>
+  <meta name="description" content="Campus Visit UMN menyambut rombongan SMA/SMK untuk tur kampus, pengenalan program studi, dan workshop di Universitas Multimedia Nusantara. Generation 14." />
+  <meta property="og:title" content="Campus Visit UMN — Generation 14" />
+  <meta property="og:description" content="Tur kampus, pengenalan program studi, dan workshop untuk siswa SMA/SMK di Universitas Multimedia Nusantara." />
+  <meta property="og:image" content="./assets/landing/umn-gerbang-wide.webp" />
+  <meta name="theme-color" content="#070C18" />
+  <link rel="manifest" href="./manifest.json" />
+  <link rel="icon" type="image/png" sizes="192x192" href="./icon-192.png" />
+  <link rel="apple-touch-icon" sizes="192x192" href="./icon-192.png" />
+  <link rel="preload" href="./assets/fonts/plus-jakarta-sans-latin-wght-normal.woff2" as="font" type="font/woff2" crossorigin />
+  <link rel="preload" href="./assets/landing/umn-gerbang-wide.webp" as="image" />
+  <link rel="stylesheet" href="./css/fonts.css" />
+  <link rel="stylesheet" href="./css/landing.css" />
 </head>
-<body>
-  <a class="skip" href="#konten">Lewati ke konten</a>
-  <header class="site-header">
-    <div class="container header-inner">
-      <a class="brand" href="#konten">
-        <img src="./assets/campus-visit-logo.webp" alt="" width="46" height="46">
-        <span>Campus Visit <small>Universitas Multimedia Nusantara</small></span>
+<body class="lp">
+  <a class="lp-skip" href="#tentang">Lewati ke konten</a>
+
+  <!-- ==================== HEADER ==================== -->
+  <header class="lp-header" id="lp-header" data-testid="landing-header">
+    <div class="lp-container lp-header-inner">
+      <a href="#top" class="lp-brand" data-testid="landing-brand-link" aria-label="Campus Visit UMN, ke atas halaman">
+        <img src="./assets/brand/campus-visit-mark.png" alt="" width="40" height="38" />
+        <span class="lp-brand-text">
+          <span class="lp-brand-name">Campus Visit UMN</span>
+          <span class="lp-brand-gen">Generation 14</span>
+        </span>
       </a>
-      <nav aria-label="Navigasi utama">
-        <a href="#tentang">Tentang kami</a>
-        <a href="#sekolah">Sekolah</a>
-        <a href="#dokumentasi">Dokumentasi</a>
-        <a class="center-link" href="#camvis-center">Camvis Center <span class="icon icon-down" aria-hidden="true"></span></a>
+      <nav class="lp-nav" aria-label="Navigasi halaman">
+        <a href="#tentang" data-testid="nav-link-tentang">Tentang</a>
+        <a href="#angka" data-testid="nav-link-angka">Angka</a>
+        <a href="#sekolah" data-testid="nav-link-sekolah">Sekolah</a>
+        <a href="#dokumentasi" data-testid="nav-link-dokumentasi">Dokumentasi</a>
+        <a href="#kontak" data-testid="nav-link-kontak">Kontak</a>
       </nav>
+      <a href="#camvis-center" class="lp-header-cta" data-testid="nav-link-camvis-center">Camvis Center</a>
+      <button type="button" class="lp-menu-btn" id="lp-menu-btn" aria-expanded="false" aria-controls="lp-mobile-menu" aria-label="Buka menu" data-testid="mobile-menu-toggle">
+        <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><line x1="4" y1="7" x2="20" y2="7"/><line x1="4" y1="12" x2="20" y2="12"/><line x1="4" y1="17" x2="20" y2="17"/></svg>
+      </button>
+    </div>
+    <div class="lp-mobile-menu" id="lp-mobile-menu" hidden data-testid="mobile-menu">
+      <a href="#tentang">Tentang kami</a>
+      <a href="#angka">Kunjungan dalam angka</a>
+      <a href="#sekolah">Sekolah yang berkunjung</a>
+      <a href="#dokumentasi">Dokumentasi</a>
+      <a href="#kontak">Kontak</a>
+      <a href="./workspace.html?login=1" class="lp-btn lp-btn-gold" data-testid="mobile-menu-login">Masuk ke Camvis</a>
     </div>
   </header>
 
-  <main id="konten">
-    <section id="tentang" class="hero" aria-labelledby="hero-title">
-      <img class="hero-photo" src="https://www.umn.ac.id/wp-content/uploads/2022/07/Keempat-Gedung-Kampus-Universitas-Multimedia-Nusantara-1200x675.jpg" alt="" width="1200" height="675" fetchpriority="high">
-      <div class="container hero-inner">
-        <div class="hero-copy">
-          <p class="eyebrow">Campus Visit UMN</p>
-          <h1 id="hero-title">Kenali UMN<br><em>dari dekat.</em></h1>
-          <p class="hero-summary">Tim Campus Visit mendampingi siswa SMA dan SMK menjelajahi kampus, mengenal program studi, dan mencoba suasana perkuliahan.</p>
-          <a class="button" href="#kunjungan">Jelajahi kunjungan <span class="icon icon-down" aria-hidden="true"></span></a>
+  <main id="top">
+    <!-- ==================== HERO ==================== -->
+    <section class="lp-hero" aria-labelledby="hero-title" data-testid="hero-section">
+      <div class="lp-hero-slides" id="hero-slides" aria-roledescription="carousel" aria-label="Foto suasana Campus Visit UMN" data-testid="hero-slideshow">
+        <picture class="lp-hero-media lp-hero-slide is-active" data-caption="Rombongan siswa di depan gedung UMN · Juli 2026">
+          <source media="(max-width: 700px)" srcset="./assets/landing/umn-gerbang-wide-900.webp" />
+          <img src="./assets/landing/umn-gerbang-wide.webp" alt="Rombongan siswa SMA berfoto di depan gedung Universitas Multimedia Nusantara" width="2000" height="1125" fetchpriority="high" />
+        </picture>
+        <picture class="lp-hero-media lp-hero-slide" data-caption="Foto bersama maskot di depan UMN · 27 Juli 2026">
+          <source media="(max-width: 700px)" data-srcset="./assets/landing/hero-umn-gerbang-mascot-900.webp" />
+          <img data-src="./assets/landing/hero-umn-gerbang-mascot.webp" alt="Siswa berfoto bersama maskot Campus Visit di depan gedung UMN" width="2000" height="1125" />
+        </picture>
+        <picture class="lp-hero-media lp-hero-slide" data-caption="Rombongan bersama tim PIC · 15 Agustus 2026">
+          <source media="(max-width: 700px)" data-srcset="./assets/landing/hero-auditorium-rombongan-900.webp" />
+          <img data-src="./assets/landing/hero-auditorium-rombongan.webp" alt="Rombongan siswa dan tim PIC berfoto di ruang presentasi UMN" width="2000" height="1333" />
+        </picture>
+        <picture class="lp-hero-media lp-hero-slide" data-caption="Foto bersama maskot · 20 Agustus 2026">
+          <source media="(max-width: 700px)" data-srcset="./assets/landing/hero-maskot-siswa-900.webp" />
+          <img data-src="./assets/landing/hero-maskot-siswa.webp" alt="Siswa berfoto bersama maskot Campus Visit" width="2000" height="1333" />
+        </picture>
+        <picture class="lp-hero-media lp-hero-slide" data-caption="Tim PIC bersama rombongan · 27 Juli 2026">
+          <source media="(max-width: 700px)" data-srcset="./assets/landing/hero-pic-dan-siswa-900.webp" />
+          <img data-src="./assets/landing/hero-pic-dan-siswa.webp" alt="Tim PIC Campus Visit berfoto bersama rombongan siswa" width="2000" height="1333" />
+        </picture>
+      </div>
+      <div class="lp-hero-shade" aria-hidden="true"></div>
+      <svg class="lp-hero-waves" viewBox="0 0 1440 120" preserveAspectRatio="none" aria-hidden="true">
+        <path d="M0 70 C 240 30, 480 110, 720 70 S 1200 30, 1440 70" />
+        <path d="M0 92 C 240 52, 480 132, 720 92 S 1200 52, 1440 92" />
+      </svg>
+      <div class="lp-container lp-hero-content">
+        <p class="lp-hero-kicker" data-testid="hero-kicker">Campus Visit UMN <span aria-hidden="true">·</span> Generation 14</p>
+        <h1 id="hero-title" class="lp-hero-title" data-testid="hero-title">Kenali UMN dari dekat sebelum memilih jurusan.</h1>
+        <p class="lp-hero-lead">Kami menyambut rombongan SMA dan SMK untuk tur kampus, pengenalan program studi, dan workshop bersama mahasiswa Universitas Multimedia Nusantara.</p>
+        <div class="lp-hero-actions">
+          <a href="#kontak" class="lp-btn lp-btn-gold" data-testid="hero-cta-kontak">Jadwalkan kunjungan</a>
+          <a href="#camvis-center" class="lp-btn lp-btn-ghost" data-testid="hero-cta-camvis">Untuk tim: Camvis Center</a>
         </div>
       </div>
-      <div class="container hero-caption">
-        <span>Gading Serpong, Tangerang</span>
-        <a href="https://www.umn.ac.id/profil-lengkap-umn/">Foto kampus: UMN</a>
+      <div class="lp-hero-footer">
+        <p class="lp-hero-credit" id="hero-caption" aria-live="polite" data-testid="hero-slide-caption">Rombongan siswa di depan gedung UMN · Juli 2026</p>
+        <div class="lp-hero-controls" role="group" aria-label="Kontrol foto pembuka">
+          <div class="lp-hero-dots" id="hero-dots"></div>
+          <button type="button" class="lp-hero-pause" id="hero-pause" aria-pressed="false" aria-label="Jeda pergantian foto" data-testid="hero-slideshow-pause">
+            <svg class="lp-ico-pause" viewBox="0 0 24 24" width="14" height="14" fill="currentColor"><rect x="6" y="5" width="4" height="14" rx="1"/><rect x="14" y="5" width="4" height="14" rx="1"/></svg>
+            <svg class="lp-ico-play" viewBox="0 0 24 24" width="14" height="14" fill="currentColor"><path d="M8 5.5v13a1 1 0 0 0 1.5.86l10.5-6.5a1 1 0 0 0 0-1.72L9.5 4.64A1 1 0 0 0 8 5.5z"/></svg>
+          </button>
+        </div>
       </div>
     </section>
 
-    <section id="kunjungan" class="visits" aria-labelledby="visits-title">
-      <div class="container visit-inner">
-        <div>
-          <h2 id="visits-title">Kunjungan dalam angka</h2>
-          <p>Cuplikan kegiatan Gen 11 dari 100 hari praktik magang yang didokumentasikan dalam laporan UMN tahun 2024.</p>
-          <a class="text-link" href="https://kc.umn.ac.id/id/eprint/29087/">Lihat sumber data <span class="icon icon-external" aria-hidden="true"></span></a>
+    <!-- ==================== ABOUT ==================== -->
+    <section id="tentang" class="lp-section lp-light" aria-labelledby="about-title" data-testid="about-section">
+      <div class="lp-container lp-about">
+        <div class="lp-about-intro" data-reveal>
+          <h2 id="about-title" class="lp-h2">Tentang kami</h2>
+          <p class="lp-lead-dark">Campus Visit UMN adalah tim mahasiswa Universitas Multimedia Nusantara yang menjadi tuan rumah kunjungan sekolah. Generation 14 adalah angkatan yang bertugas pada periode 2026.</p>
+          <p class="lp-body-dark">Kami melayani siswa, guru, dan guru BK dari SMA/SMK yang ingin melihat langsung kehidupan kampus. Setiap rombongan didampingi PIC, mahasiswa yang memandu dari kedatangan sampai sesi terakhir.</p>
         </div>
-        <dl class="numbers">
-          <div><dt>72</dt><dd>Kegiatan Campus Visit</dd></div>
-          <div><dt>132</dt><dd>SMA dan SMK yang datang</dd></div>
-        </dl>
-      </div>
-    </section>
-
-    <section id="sekolah" class="container section" aria-labelledby="schools-title">
-      <div class="section-heading">
-        <div>
-          <h2 id="schools-title">Sekolah yang pernah berkunjung</h2>
-          <p>Beberapa kunjungan ke UMN yang terdokumentasi. Geser untuk melihat sekolah lainnya.</p>
-        </div>
-        <div class="carousel-controls" hidden>
-          <button type="button" data-carousel-action="previous" aria-controls="school-list" aria-label="Sekolah sebelumnya"><span class="icon icon-left" aria-hidden="true"></span></button>
-          <button type="button" data-carousel-action="toggle" aria-controls="school-list">Jeda</button>
-          <button type="button" data-carousel-action="next" aria-controls="school-list" aria-label="Sekolah berikutnya"><span class="icon icon-right" aria-hidden="true"></span></button>
-        </div>
-      </div>
-      <ul class="school-list" id="school-list" tabindex="0" aria-label="Pilihan sekolah yang pernah mengunjungi UMN">
-        <li><a href="https://www.vianney.sch.id/berita/dari-workshop-sampai-berburu-ruby-satu-hari-penuh-cerita-di-umn/"><span>30 Juli 2025</span><strong>SMA Vianney</strong><small>Dokumentasi kunjungan <span class="icon icon-external" aria-hidden="true"></span></small></a></li>
-        <li><a href="https://cintakasihtzuchi.sch.id/mengenal-dunia-perguruan-tinggi-lewat-kunjungan-siswa-smk-cinta-kasih-tzu-chi-kelas-xi-ke-universitas-multimedia-nusantara/"><span>17 April 2025</span><strong>SMK Cinta Kasih Tzu Chi</strong><small>Dokumentasi kunjungan <span class="icon icon-external" aria-hidden="true"></span></small></a></li>
-        <li><a href="https://www.bruderanpwt.sch.id/news/sma-bruderan-purwokerto-gelar-campus-visit-ke-tangerang-kunjungi-tiga-universitas-ternama"><span>Desember 2024</span><strong>SMA Bruderan Purwokerto</strong><small>Dokumentasi kunjungan <span class="icon icon-external" aria-hidden="true"></span></small></a></li>
-        <li><a href="https://www.kalderanews.com/2024/12/peserta-didik-sma-tarakanita-1-campus-tour-ke-umn-tangerang/"><span>11 Desember 2024</span><strong>SMA Tarakanita 1</strong><small>Dokumentasi kunjungan <span class="icon icon-external" aria-hidden="true"></span></small></a></li>
-        <li><a href="https://kc.umn.ac.id/id/eprint/29087/"><span>Laporan UMN · 2024</span><strong>SMA Stella Maris</strong><small>Sumber kunjungan <span class="icon icon-external" aria-hidden="true"></span></small></a></li>
-        <li><a href="https://kc.umn.ac.id/id/eprint/29087/"><span>Laporan UMN · 2024</span><strong>SMA Pahoa</strong><small>Sumber kunjungan <span class="icon icon-external" aria-hidden="true"></span></small></a></li>
-      </ul>
-    </section>
-
-    <section id="dokumentasi" class="container section gallery-section" aria-labelledby="gallery-title">
-      <div class="section-heading">
-        <div>
-          <h2 id="gallery-title">Suasana saat berkunjung</h2>
-          <p>Dari tur fasilitas hingga mencoba kelas, ini beberapa momen yang dibagikan oleh peserta kunjungan.</p>
-        </div>
-      </div>
-      <div class="gallery">
-        <figure class="visit-photo">
-          <a href="https://www.vianney.sch.id/berita/dari-workshop-sampai-berburu-ruby-satu-hari-penuh-cerita-di-umn/">
-            <img src="https://www.vianney.sch.id/wp-content/uploads/2025/07/Salinan-dari-Desain-Tanpa-Judul-1.png" alt="Dokumentasi kegiatan kunjungan SMA Vianney ke UMN" width="1000" height="620" loading="lazy" decoding="async">
-          </a>
-          <figcaption><strong>Kunjungan SMA Vianney</strong><a href="https://www.vianney.sch.id/berita/dari-workshop-sampai-berburu-ruby-satu-hari-penuh-cerita-di-umn/">Foto dari Sekolah Vianney <span class="icon icon-external" aria-hidden="true"></span></a></figcaption>
-        </figure>
-        <div class="gallery-aside">
-          <div class="team-stories">
-            <img src="./assets/campus-visit-gen14.webp" alt="Logo Campus Visit Generation 14" width="1024" height="1024" loading="lazy">
-            <div>
-              <p class="eyebrow">Generation 14</p>
-              <h3>Di balik kunjungan</h3>
-              <p>Kenali tim PIC dan ikuti cerita kegiatan Campus Visit UMN.</p>
-              <a class="text-link" href="https://www.instagram.com/campusvisitumn/">@campusvisitumn <span class="icon icon-external" aria-hidden="true"></span></a>
+        <div class="lp-about-list" data-reveal>
+          <h3 class="lp-h3-dark">Yang siswa lakukan saat berkunjung</h3>
+          <dl class="lp-activity">
+            <div class="lp-activity-row">
+              <dt>Tur kampus</dt>
+              <dd>Berkeliling gedung, studio, laboratorium, dan ruang belajar bersama PIC.</dd>
             </div>
+            <div class="lp-activity-row">
+              <dt>Pengenalan program studi</dt>
+              <dd>Mendengar langsung isi perkuliahan dan prospek tiap program studi di UMN.</dd>
+            </div>
+            <div class="lp-activity-row">
+              <dt>Workshop</dt>
+              <dd>Mencoba praktik singkat sesuai minat, misalnya produksi konten di studio atau kelas di lab komputer.</dd>
+            </div>
+          </dl>
+        </div>
+        <figure class="lp-about-figure" data-reveal>
+          <img src="./assets/landing/auditorium-rombongan.webp" alt="Rombongan siswa berfoto bersama tim PIC di ruang presentasi UMN" loading="lazy" width="1400" height="933" />
+          <figcaption>Rombongan siswa bersama tim PIC, Sabtu 15 Agustus 2026.</figcaption>
+        </figure>
+      </div>
+    </section>
+
+    <!-- ==================== STATS ==================== -->
+    <section id="angka" class="lp-section lp-dark" aria-labelledby="stats-title" data-testid="stats-section">
+      <div class="lp-container">
+        <div class="lp-section-head" data-reveal>
+          <h2 id="stats-title" class="lp-h2">Kunjungan dalam angka</h2>
+          <p class="lp-body">Angka di bawah dihitung dari sumber yang bisa diperiksa. Periode dan sumbernya kami tulis di setiap kelompok.</p>
+        </div>
+        <div class="lp-stats-block" data-reveal>
+          <p class="lp-stats-title" id="stats-current-title" data-testid="stats-current-title"></p>
+          <div class="lp-stats-row" id="stats-current" data-testid="stats-current"></div>
+          <p class="lp-source" id="stats-current-source" data-testid="stats-current-source"></p>
+        </div>
+        <div class="lp-stats-block lp-stats-block-prev" data-reveal>
+          <p class="lp-stats-title" id="stats-prev-title"></p>
+          <div class="lp-stats-row lp-stats-row-2" id="stats-prev" data-testid="stats-previous"></div>
+          <p class="lp-source" id="stats-prev-source" data-testid="stats-previous-source"></p>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== SCHOOLS CAROUSEL ==================== -->
+    <section id="sekolah" class="lp-section lp-light" aria-labelledby="schools-title" data-testid="schools-section">
+      <div class="lp-container">
+        <div class="lp-section-head lp-section-head-row" data-reveal>
+          <div>
+            <h2 id="schools-title" class="lp-h2">Sekolah yang pernah berkunjung</h2>
+            <p class="lp-body-dark" id="schools-summary">Nama sekolah dari arsip dokumentasi kunjungan reguler Gen 14, Juli–Agustus 2026.</p>
+          </div>
+          <div class="lp-carousel-controls" role="group" aria-label="Kontrol carousel sekolah">
+            <button type="button" class="lp-icon-btn" id="schools-prev" aria-label="Sekolah sebelumnya" data-testid="schools-carousel-prev">
+              <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="15 18 9 12 15 6"/></svg>
+            </button>
+            <button type="button" class="lp-icon-btn lp-icon-btn-text" id="schools-toggle" aria-pressed="false" data-testid="schools-carousel-pause">
+              <svg class="lp-ico-pause" viewBox="0 0 24 24" width="18" height="18" fill="currentColor"><rect x="6" y="5" width="4" height="14" rx="1"/><rect x="14" y="5" width="4" height="14" rx="1"/></svg>
+              <svg class="lp-ico-play" viewBox="0 0 24 24" width="18" height="18" fill="currentColor"><path d="M8 5.5v13a1 1 0 0 0 1.5.86l10.5-6.5a1 1 0 0 0 0-1.72L9.5 4.64A1 1 0 0 0 8 5.5z"/></svg>
+              <span id="schools-toggle-label">Jeda</span>
+            </button>
+            <span class="lp-swipe-hint" aria-hidden="true">Geser untuk melihat lainnya →</span>
+            <button type="button" class="lp-icon-btn" id="schools-next" aria-label="Sekolah berikutnya" data-testid="schools-carousel-next">
+              <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="9 18 15 12 9 6"/></svg>
+            </button>
           </div>
         </div>
       </div>
+      <div class="lp-carousel" data-reveal>
+        <ol class="lp-carousel-track" id="schools-track" tabindex="0" aria-label="Daftar sekolah, geser untuk melihat lainnya" data-testid="schools-carousel-track"></ol>
+      </div>
+      <div class="lp-container">
+        <p class="lp-source lp-source-dark" data-testid="schools-source">Nama ditulis sesuai folder arsip dokumentasi tim dan dirapikan ejaannya. Singkatan yang belum dikonfirmasi tidak ditampilkan.</p>
+      </div>
     </section>
 
-    <section id="camvis-center" class="center-section" aria-labelledby="center-title">
-      <div class="container center-inner">
-        <div>
-          <h2 id="center-title">Camvis Center</h2>
-          <p>Ruang kerja untuk tim Campus Visit. Kelola rundown dan jadwal PIC, atau lihat status kegiatan di Live Monitor.</p>
+    <!-- ==================== GALLERY ==================== -->
+    <section id="dokumentasi" class="lp-section lp-dark" aria-labelledby="gallery-title" data-testid="gallery-section">
+      <div class="lp-container">
+        <div class="lp-section-head lp-section-head-row" data-reveal>
+          <div>
+            <h2 id="gallery-title" class="lp-h2">Dokumentasi kegiatan</h2>
+            <p class="lp-body">Suasana kunjungan dan keseruan tim PIC selama Juli–Agustus 2026. Pilih foto untuk melihat lebih besar.</p>
+          </div>
+          <a class="lp-link" id="gallery-ig-link" href="https://www.instagram.com/campusvisitumn/" target="_blank" rel="noopener" data-testid="gallery-instagram-link">
+            Dokumentasi terbaru di Instagram
+            <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="7" y1="17" x2="17" y2="7"/><polyline points="8 7 17 7 17 16"/></svg>
+          </a>
         </div>
-        <div class="actions">
-          <a class="button" href="./workspace.html?login=1">Team Login <span class="icon icon-external" aria-hidden="true"></span></a>
-          <a class="text-link" href="./workspace.html#monitor">Live Monitor <span class="icon icon-external" aria-hidden="true"></span></a>
+        <div class="lp-gallery" id="gallery-grid" data-testid="gallery-grid"></div>
+        <p class="lp-source" id="gallery-credit" data-testid="gallery-credit"></p>
+      </div>
+    </section>
+
+    <!-- ==================== CONTACT ==================== -->
+    <section id="kontak" class="lp-section lp-light" aria-labelledby="contact-title" data-testid="contact-section">
+      <div class="lp-container lp-contact">
+        <div data-reveal>
+          <h2 id="contact-title" class="lp-h2">Ingin sekolahmu berkunjung?</h2>
+          <p class="lp-lead-dark">Hubungi tim Campus Visit untuk menanyakan jadwal kosong, jumlah peserta, dan sesi yang cocok untuk siswamu.</p>
+          <p class="lp-body-dark">Isi formulir singkat ini. Kami menyusun pesannya untukmu, tinggal kirim lewat kanal yang tersedia.</p>
+
+          <form class="lp-form" id="visit-form" novalidate data-testid="visit-request-form">
+            <div class="lp-field lp-field-full">
+              <label for="vf-school">Nama sekolah</label>
+              <input id="vf-school" name="school" type="text" autocomplete="organization" placeholder="Contoh: SMA Harapan Bangsa, Tangerang" required data-testid="visit-form-school-input" />
+              <p class="lp-field-error" id="vf-school-error" hidden>Tulis nama sekolah.</p>
+            </div>
+            <div class="lp-field">
+              <label for="vf-contact">Nama guru / penanggung jawab</label>
+              <input id="vf-contact" name="contact" type="text" autocomplete="name" placeholder="Nama lengkap" required data-testid="visit-form-contact-input" />
+              <p class="lp-field-error" id="vf-contact-error" hidden>Tulis nama penanggung jawab.</p>
+            </div>
+            <div class="lp-field">
+              <label for="vf-phone">Nomor yang bisa dihubungi</label>
+              <input id="vf-phone" name="phone" type="tel" inputmode="tel" autocomplete="tel" placeholder="08xxxxxxxxxx" required data-testid="visit-form-phone-input" />
+              <p class="lp-field-error" id="vf-phone-error" hidden>Tulis nomor telepon yang valid.</p>
+            </div>
+            <div class="lp-field">
+              <label for="vf-count">Perkiraan jumlah siswa</label>
+              <input id="vf-count" name="count" type="number" inputmode="numeric" min="1" max="2000" placeholder="Contoh: 80" required data-testid="visit-form-count-input" />
+              <p class="lp-field-error" id="vf-count-error" hidden>Isi jumlah siswa (minimal 1).</p>
+            </div>
+            <div class="lp-field">
+              <label for="vf-date">Tanggal yang diinginkan</label>
+              <input id="vf-date" name="date" type="date" required data-testid="visit-form-date-input" />
+              <p class="lp-field-error" id="vf-date-error" hidden>Pilih tanggal mulai besok atau setelahnya.</p>
+            </div>
+            <div class="lp-field lp-field-full">
+              <label for="vf-notes">Minat program studi / catatan <span>(opsional)</span></label>
+              <textarea id="vf-notes" name="notes" rows="3" placeholder="Contoh: siswa tertarik DKV dan Informatika, ingin ikut workshop" data-testid="visit-form-notes-input"></textarea>
+            </div>
+            <div class="lp-field-full lp-form-actions">
+              <button type="submit" class="lp-btn lp-btn-navy" id="vf-submit" data-testid="visit-form-submit-button">Susun pesan permintaan</button>
+            </div>
+          </form>
+
+          <div class="lp-form-result" id="visit-result" hidden tabindex="-1" data-testid="visit-request-result">
+            <p class="lp-form-result-title" id="visit-result-title">Pesanmu sudah siap</p>
+            <p class="lp-form-result-note" id="visit-result-note"></p>
+            <pre class="lp-form-preview" id="visit-result-message" data-testid="visit-request-message"></pre>
+            <div class="lp-form-result-actions" id="visit-result-actions"></div>
+            <button type="button" class="lp-text-btn" id="visit-result-edit" data-testid="visit-request-edit-button">Ubah data</button>
+          </div>
+        </div>
+        <ul class="lp-contact-list" id="contact-list" data-reveal data-testid="contact-list"></ul>
+      </div>
+    </section>
+
+    <!-- ==================== CAMVIS CENTER ==================== -->
+    <section id="camvis-center" class="lp-section lp-camvis" aria-labelledby="camvis-title" data-testid="camvis-center-section">
+      <svg class="lp-camvis-lines" viewBox="0 0 1440 400" preserveAspectRatio="none" aria-hidden="true">
+        <path d="M0 300 C 300 250, 600 350, 900 290 S 1300 240, 1440 280" />
+        <path d="M0 330 C 300 280, 600 380, 900 320 S 1300 270, 1440 310" />
+        <path d="M0 360 C 300 310, 600 410, 900 350 S 1300 300, 1440 340" />
+      </svg>
+      <div class="lp-container lp-camvis-grid">
+        <div class="lp-camvis-copy" data-reveal>
+          <p class="lp-camvis-kicker">Khusus anggota tim</p>
+          <h2 id="camvis-title" class="lp-h2 lp-h2-xl">Camvis Center</h2>
+          <p class="lp-lead">Ruang kerja tim Campus Visit untuk mengelola rundown, jadwal PIC, absensi, dan kebutuhan kegiatan. Masuk dengan akun yang sudah didaftarkan admin.</p>
+          <dl class="lp-camvis-modules">
+            <div><dt>Rundown live</dt><dd>Sesi berjalan, cue berikutnya, dan keterlambatan per ruangan.</dd></div>
+            <div><dt>Jadwal PIC</dt><dd>Siapa bertugas di mana dan kapan, tanpa bentrok.</dd></div>
+            <div><dt>Absensi</dt><dd>Kehadiran PIC dan BPH untuk setiap kegiatan.</dd></div>
+            <div><dt>Kebutuhan kegiatan</dt><dd>Data event, ruangan, dan anggaran yang terkait.</dd></div>
+          </dl>
+          <div class="lp-live-status" id="camvis-live-status" hidden aria-live="polite" data-testid="camvis-live-status">
+            <p><span class="lp-live-dot" aria-hidden="true"></span><span id="camvis-live-text">Memeriksa rundown hari ini…</span></p>
+            <ul id="camvis-live-list" hidden></ul>
+          </div>
+          <div class="lp-camvis-actions">
+            <a href="./workspace.html?login=1" class="lp-btn lp-btn-gold lp-btn-lg" data-testid="camvis-login-button">
+              Masuk ke Camvis
+              <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><line x1="5" y1="12" x2="19" y2="12"/><polyline points="12 5 19 12 12 19"/></svg>
+            </a>
+            <a href="./workspace.html#monitor" class="lp-link lp-link-light" data-testid="camvis-live-monitor-link">
+              <span class="lp-live-dot" aria-hidden="true"></span>
+              Live Monitor
+              <span class="lp-link-note">lihat rundown yang sedang berjalan, tanpa login</span>
+            </a>
+          </div>
+        </div>
+        <div class="lp-camvis-art" aria-hidden="true">
+          <img src="./umn-twin-towers.webp?v=5" alt="" loading="lazy" width="660" height="696" />
         </div>
       </div>
     </section>
   </main>
 
-  <footer class="site-footer">
-    <div class="container footer-inner">
-      <p>Campus Visit · Universitas Multimedia Nusantara</p>
-      <a href="https://wa.me/6281917050075">Informasi kunjungan sekolah</a>
-      <a href="mailto:campus.visit@umn.ac.id">campus.visit@umn.ac.id</a>
+  <!-- ==================== FOOTER ==================== -->
+  <footer class="lp-footer" data-testid="landing-footer">
+    <div class="lp-container lp-footer-inner">
+      <div class="lp-footer-brand">
+        <img src="./assets/brand/campus-visit-logo-light.png" alt="Logo Campus Visit UMN" width="72" height="78" loading="lazy" />
+        <p>Campus Visit UMN · Generation 14<br /><span>Universitas Multimedia Nusantara, Tangerang</span></p>
+      </div>
+      <nav class="lp-footer-nav" aria-label="Tautan footer">
+        <a href="#tentang">Tentang</a>
+        <a href="#sekolah">Sekolah</a>
+        <a href="#dokumentasi">Dokumentasi</a>
+        <a href="#kontak">Kontak</a>
+        <a href="./workspace.html?login=1" data-testid="footer-login-link">Masuk ke Camvis</a>
+      </nav>
+      <p class="lp-footer-note">© 2026 Campus Visit UMN. Foto kegiatan dari arsip dokumentasi internal tim dan digunakan untuk publikasi Campus Visit.</p>
     </div>
   </footer>
+
+  <!-- ==================== LIGHTBOX ==================== -->
+  <dialog class="lp-lightbox" id="lp-lightbox" aria-label="Foto dokumentasi" data-testid="gallery-lightbox">
+    <div class="lp-lightbox-inner">
+      <img id="lp-lightbox-img" src="" alt="" />
+      <div class="lp-lightbox-bar">
+        <p id="lp-lightbox-caption" data-testid="gallery-lightbox-caption"></p>
+        <div class="lp-lightbox-actions">
+          <button type="button" class="lp-icon-btn lp-icon-btn-dark" id="lp-lightbox-prev" aria-label="Foto sebelumnya" data-testid="gallery-lightbox-prev">
+            <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="15 18 9 12 15 6"/></svg>
+          </button>
+          <button type="button" class="lp-icon-btn lp-icon-btn-dark" id="lp-lightbox-next" aria-label="Foto berikutnya" data-testid="gallery-lightbox-next">
+            <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="9 18 15 12 9 6"/></svg>
+          </button>
+          <button type="button" class="lp-icon-btn lp-icon-btn-dark" id="lp-lightbox-close" aria-label="Tutup foto" data-testid="gallery-lightbox-close">
+            <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><line x1="6" y1="6" x2="18" y2="18"/><line x1="18" y1="6" x2="6" y2="18"/></svg>
+          </button>
+        </div>
+      </div>
+    </div>
+  </dialog>
+
+  <script type="module" src="./js/landing/landing.js"></script>
 </body>
 </html>

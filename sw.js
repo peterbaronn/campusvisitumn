@@ -1,9 +1,14 @@
-const CACHE_NAME = 'rundown-live-shell-v64-campus-visit-visual';
+const CACHE_NAME = 'rundown-live-shell-v65-campus-visit-emergent-public';
 const APP_SHELL = [
   './',
   './index.html',
   './workspace.html',
   './css/landing.css',
+  './css/fonts.css',
+  './js/landing/landing.js',
+  './js/landing/legacy-redirect.js',
+  './js/landing/site-config.js',
+  './assets/brand/campus-visit-mark.png',
   './js/landing.js',
   './css/tailwind.css',
   './css/app.css',
